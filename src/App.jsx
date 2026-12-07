@@ -1,15 +1,14 @@
-import './App.css'
+import { BrowserRouter } from 'react-router-dom'
+import { AuthProvider } from './context/AuthProvider'
+import { AppRoutes } from './routes/AppRoutes'
 
 function App() {
   return (
-    <main className="app-shell">
-      <section className="app-card">
-        <h1 className="app-title">NPS Studio</h1>
-        <p className="app-subtitle">
-          Frontend project base setup is ready.
-        </p>
-      </section>
-    </main>
+    <BrowserRouter>
+      <AuthProvider>
+        <AppRoutes />
+      </AuthProvider>
+    </BrowserRouter>
   )
 }
 
