@@ -1,31 +1,12 @@
-.app-shell {
-  min-height: 100svh;
+.app-layout {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px 16px;
+  min-height: 100vh;
+  background-color: var(--color-bg);
 }
 
-.app-card {
-  width: 100%;
-  max-width: 440px;
-  background-color: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  padding: 28px;
-  box-shadow: var(--shadow-card);
-  text-align: center;
-}
-
-.app-title {
-  margin: 0 0 8px;
-  font-size: 24px;
-  font-weight: 700;
-  color: var(--color-text-primary);
-}
-
-.app-subtitle {
-  margin: 0;
-  font-size: 14px;
-  color: var(--color-text-secondary);
+.app-main-content {
+  flex: 1;
+  min-width: 0;
+  min-height: 100vh;
+  overflow-x: auto;
 }

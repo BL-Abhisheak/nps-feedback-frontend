@@ -1,15 +1,17 @@
+
+import Sidebar from './components/Sidebar'
+import QuestionBanksPage from './pages/question-banks/QuestionBanksPage'
 import './App.css'
 
 function App() {
   return (
-    <main className="app-shell">
-      <section className="app-card">
-        <h1 className="app-title">NPS Studio</h1>
-        <p className="app-subtitle">
-          Frontend project base setup is ready.
-        </p>
-      </section>
-    </main>
+    <div className="app-layout">
+      <Sidebar />
+
+      <div className="app-main-content">
+        <QuestionBanksPage />
+      </div>
+    </div>
   )
 }
 
