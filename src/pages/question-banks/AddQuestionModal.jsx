@@ -1,5 +1,4 @@
-
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 function AddQuestionModal({ bank, onClose, onSubmit }) {
   const [code, setCode] = useState('')
@@ -9,6 +8,16 @@ function AddQuestionModal({ bank, onClose, onSubmit }) {
   const [rowCount, setRowCount] = useState('1')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape' && !saving) {
+        onClose()
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [onClose, saving])
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -49,10 +58,7 @@ function AddQuestionModal({ bank, onClose, onSubmit }) {
       question: question.trim(),
       type,
       options: parsedOptions,
-      rowCount:
-        type === 'Multiple-choice grid'
-          ? Number(rowCount)
-          : 0,
+      rowCount: type === 'Multiple-choice grid' ? Number(rowCount) : 0,
       inForms: 0,
     }
 
@@ -69,29 +75,33 @@ function AddQuestionModal({ bank, onClose, onSubmit }) {
   }
 
   return (
-    <div className="modal-overlay">
-      <div className="question-modal">
-
-        <div className="modal-header">
-          <h2>Add Question</h2>
+    <div
+      className="qb-modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="add-question-modal-title"
+    >
+      <div className="qb-modal">
+        <div className="qb-modal-header">
+          <h2 id="add-question-modal-title">Add Question</h2>
 
           <button
             type="button"
-            className="modal-close"
+            className="qb-modal-close"
             onClick={onClose}
             disabled={saving}
+            aria-label="Close modal"
           >
             ×
           </button>
         </div>
 
-        <p className="modal-subtitle">
+        <p className="qb-modal-subtitle">
           Add a feedback question to {bank.name}
         </p>
 
         <form onSubmit={handleSubmit}>
-
-          <div className="form-group">
+          <div className="qb-form-group">
             <label htmlFor="questionCode">Question Code</label>
 
             <input
@@ -104,7 +114,7 @@ function AddQuestionModal({ bank, onClose, onSubmit }) {
             />
           </div>
 
-          <div className="form-group">
+          <div className="qb-form-group">
             <label htmlFor="questionText">Question</label>
 
             <textarea
@@ -117,7 +127,7 @@ function AddQuestionModal({ bank, onClose, onSubmit }) {
             />
           </div>
 
-          <div className="form-group">
+          <div className="qb-form-group">
             <label htmlFor="questionType">Question Type</label>
 
             <select
@@ -140,8 +150,8 @@ function AddQuestionModal({ bank, onClose, onSubmit }) {
             </select>
           </div>
 
-          {type !== 'Paragraph' && type !== 'Email' && (
-            <div className="form-group">
+          {type !== 'Paragraph' && type !== 'Email' ? (
+            <div className="qb-form-group">
               <label htmlFor="questionOptions">Options</label>
 
               <input
@@ -152,14 +162,12 @@ function AddQuestionModal({ bank, onClose, onSubmit }) {
                 onChange={(event) => setOptions(event.target.value)}
               />
 
-              <small>
-                Enter options separated by commas.
-              </small>
+              <small>Enter options separated by commas.</small>
             </div>
-          )}
+          ) : null}
 
-          {type === 'Multiple-choice grid' && (
-            <div className="form-group">
+          {type === 'Multiple-choice grid' ? (
+            <div className="qb-form-group">
               <label htmlFor="rowCount">Number of Grid Rows</label>
 
               <input
@@ -170,17 +178,18 @@ function AddQuestionModal({ bank, onClose, onSubmit }) {
                 onChange={(event) => setRowCount(event.target.value)}
               />
             </div>
-          )}
+          ) : null}
 
-          {error && (
-            <p className="error-message">{error}</p>
-          )}
+          {error ? (
+            <p className="qb-error-message" role="alert">
+              {error}
+            </p>
+          ) : null}
 
-          <div className="modal-actions">
-
+          <div className="qb-modal-actions">
             <button
               type="button"
-              className="secondary-button"
+              className="qb-btn qb-btn-secondary"
               onClick={onClose}
               disabled={saving}
             >
@@ -189,16 +198,13 @@ function AddQuestionModal({ bank, onClose, onSubmit }) {
 
             <button
               type="submit"
-              className="primary-button"
+              className="qb-btn qb-btn-primary"
               disabled={saving}
             >
               {saving ? 'Saving...' : 'Save Question'}
             </button>
-
           </div>
-
         </form>
-
       </div>
     </div>
   )

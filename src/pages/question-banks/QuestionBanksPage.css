@@ -1,222 +1,241 @@
 .question-banks-page {
   width: 100%;
   min-width: 0;
-  padding: 32px;
 }
 
-.question-banks-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 24px;
-  margin-bottom: 28px;
+.qb-state-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 28px 24px;
+  box-shadow: var(--shadow-card);
 }
 
-.question-banks-header h1 {
-  margin: 0 0 8px;
-  font-size: 30px;
-  font-weight: 700;
-  color: var(--color-text-primary);
-}
-
-.question-banks-header p {
-  max-width: 700px;
-  margin: 0;
-  line-height: 1.6;
-  font-size: 15px;
-  color: var(--color-text-secondary);
-}
-
-.primary-button,
-.secondary-button {
-  padding: 10px 16px;
-  border-radius: var(--radius-md);
-  font-size: 14px;
+.qb-btn {
+  height: 38px;
+  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
-.primary-button {
-  color: white;
+.qb-btn-primary {
+  color: #ffffff;
   background-color: var(--color-brand);
   border: 1px solid var(--color-brand);
 }
 
-.primary-button:hover:not(:disabled) {
+.qb-btn-primary:hover:not(:disabled) {
+  border-color: var(--color-brand-hover);
   background-color: var(--color-brand-hover);
 }
 
-.secondary-button {
-  color: var(--color-text-primary);
-  background-color: white;
-  border: 1px solid var(--color-border);
+.qb-btn-secondary {
+  color: var(--color-text-body);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-input-border);
 }
 
-.secondary-button:hover:not(:disabled) {
+.qb-btn-secondary:hover:not(:disabled) {
   background-color: var(--color-surface-subtle);
 }
 
-.primary-button:disabled,
-.secondary-button:disabled {
+.qb-btn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
 
-.question-banks-content {
+.qb-content {
   display: grid;
-  grid-template-columns: 335px minmax(0, 1fr);
+  grid-template-columns: 300px minmax(0, 1fr);
   gap: 20px;
   align-items: start;
 }
 
-.bank-list {
+.qb-bank-list {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-width: 0;
 }
 
-.bank-card {
+.qb-bank-card {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 7px;
+  gap: 6px;
   width: 100%;
-  padding: 16px;
-  background-color: white;
+  padding: 15px 16px;
+  background-color: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  font-family: inherit;
   text-align: left;
   cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
-.bank-card:hover {
+.qb-bank-card:hover {
   border-color: var(--color-brand);
 }
 
-.bank-card strong {
-  font-size: 15px;
+.qb-bank-card strong {
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.35;
   color: var(--color-text-primary);
 }
 
-.bank-card span {
-  font-size: 13px;
+.qb-bank-card span {
+  font-size: 12.5px;
+  line-height: 1.4;
   color: var(--color-text-muted);
 }
 
-.bank-card.selected {
-  background-color: #dcefee;
+.qb-bank-card--selected {
+  background-color: var(--color-brand-soft);
   border-color: var(--color-brand);
 }
 
-.questions-panel {
+.qb-questions-panel {
   min-width: 0;
-  padding: 20px;
-  background-color: white;
+  padding: 20px 22px;
+  background-color: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
 }
 
-.questions-panel-header {
+.qb-questions-panel-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 16px;
-  margin-bottom: 20px;
+  margin-bottom: 16px;
 }
 
-.questions-panel-header h2 {
+.qb-questions-panel-header h2 {
   margin: 0;
-  font-size: 20px;
-  font-weight: 600;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
   color: var(--color-text-primary);
+  min-width: 0;
 }
 
-.questions-table-wrapper {
+.qb-table-wrapper {
   width: 100%;
   overflow-x: auto;
 }
 
-.questions-table {
+.qb-table {
   width: 100%;
+  min-width: 620px;
   border-collapse: collapse;
-  table-layout: auto;
 }
 
-.questions-table th {
-  padding: 12px;
+.qb-table th {
+  padding: 10px 12px;
   text-align: left;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.7px;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--color-text-muted);
-  border-bottom: 1px solid var(--color-border);
-}
-
-.questions-table td {
-  padding: 13px 12px;
-  font-size: 14px;
-  line-height: 1.5;
-  border-bottom: 1px solid var(--color-border);
-  vertical-align: middle;
-}
-
-.question-code {
-  font-family: monospace;
-  font-size: 12px !important;
+  border-bottom: 1px solid var(--color-border-light);
   white-space: nowrap;
 }
 
-.question-text {
-  min-width: 220px;
+.qb-table td {
+  padding: 13px 12px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--color-text-body);
+  border-bottom: 1px solid var(--color-border-light);
+  vertical-align: middle;
+}
+
+.qb-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.qb-table tbody tr:hover {
+  background-color: var(--color-surface-subtle);
+}
+
+.qb-table th.qb-col-numeric,
+.qb-table td.qb-col-numeric {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.qb-table td.qb-question-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.qb-question-text {
+  min-width: 210px;
   color: var(--color-text-body);
 }
 
-.question-type {
+.qb-question-type {
   display: inline-block;
   padding: 3px 8px;
   background-color: #eef2f3;
   border-radius: 5px;
   color: var(--color-text-secondary);
   font-size: 12px;
+  font-weight: 500;
   white-space: nowrap;
 }
 
-.question-options {
-  min-width: 180px;
+.qb-table td.qb-question-options {
+  min-width: 160px;
   color: var(--color-text-muted);
-  font-size: 13px !important;
+  font-size: 13px;
 }
 
-.forms-count {
-  text-align: right;
-  font-weight: 500;
+.qb-forms-count {
+  font-weight: 600;
+  color: var(--color-text-primary);
 }
 
-.empty-message {
+.qb-table td.qb-empty-message {
   text-align: center;
   color: var(--color-text-muted);
-  padding: 30px !important;
+  padding: 28px 16px;
 }
 
-.loading-message {
+.qb-loading-message {
+  margin: 0;
+  font-size: 14px;
   color: var(--color-text-secondary);
 }
 
-.error-message {
+.qb-error-message {
   color: var(--color-danger);
-  font-size: 14px;
-  margin: 12px 0;
+  font-size: 13.5px;
+  margin: 0 0 12px;
 }
 
 /* Modal */
 
-.modal-overlay {
+.qb-modal-overlay {
   position: fixed;
   inset: 0;
-  z-index: 1000;
+  z-index: var(--z-modal);
   display: flex;
   justify-content: center;
   align-items: center;
@@ -224,133 +243,157 @@
   background-color: rgba(15, 23, 42, 0.45);
 }
 
-.question-modal {
+.qb-modal {
   width: 100%;
   max-width: 520px;
   max-height: 90vh;
+  max-height: 90dvh;
   overflow-y: auto;
   padding: 24px;
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.15);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
 }
 
-.modal-header {
+.qb-modal-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
 }
 
-.modal-header h2 {
+.qb-modal-header h2 {
   margin: 0;
-  font-size: 22px;
+  font-size: 20px;
+  font-weight: 700;
   color: var(--color-text-primary);
 }
 
-.modal-close {
+.qb-modal-close {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border: none;
+  border-radius: var(--radius-sm);
   background: transparent;
-  font-size: 28px;
+  font-size: 22px;
+  line-height: 1;
   color: var(--color-text-secondary);
   cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.modal-close:disabled {
+.qb-modal-close:hover:not(:disabled) {
+  background-color: var(--color-surface-hover);
+  color: var(--color-text-primary);
+}
+
+.qb-modal-close:disabled {
   cursor: not-allowed;
   opacity: 0.5;
 }
 
-.modal-subtitle {
-  margin: 10px 0 24px;
-  font-size: 14px;
+.qb-modal-subtitle {
+  margin: 8px 0 20px;
+  font-size: 13.5px;
+  line-height: 1.45;
   color: var(--color-text-secondary);
 }
 
-.form-group {
+.qb-form-group {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-bottom: 18px;
+  gap: 6px;
+  margin-bottom: 16px;
 }
 
-.form-group label {
-  font-size: 14px;
+.qb-form-group label {
+  font-size: 13px;
   font-weight: 600;
-  color: var(--color-text-primary);
+  color: var(--color-text-body);
 }
 
-.form-group input,
-.form-group textarea,
-.form-group select {
+.qb-form-group input,
+.qb-form-group textarea,
+.qb-form-group select {
   width: 100%;
-  padding: 11px 12px;
+  padding: 10px 12px;
   border: 1px solid var(--color-input-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   font-family: inherit;
   font-size: 14px;
   color: var(--color-text-body);
-  background-color: white;
+  background-color: var(--color-surface);
 }
 
-.form-group textarea {
+.qb-form-group input,
+.qb-form-group select {
+  height: 40px;
+}
+
+.qb-form-group textarea {
   resize: vertical;
+  min-height: 84px;
 }
 
-.form-group input:focus,
-.form-group textarea:focus,
-.form-group select:focus {
-  outline: 2px solid var(--color-brand-ring);
+.qb-form-group input:focus,
+.qb-form-group textarea:focus,
+.qb-form-group select:focus {
+  outline: none;
   border-color: var(--color-brand);
+  box-shadow: 0 0 0 3px var(--color-brand-ring);
 }
 
-.form-group small {
+.qb-form-group small {
   font-size: 12px;
   color: var(--color-text-muted);
 }
 
-.modal-actions {
+.qb-modal-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 12px;
-  margin-top: 24px;
+  gap: 10px;
+  margin-top: 22px;
 }
 
-@media (max-width: 1200px) {
-  .question-banks-content {
-    grid-template-columns: 260px minmax(0, 1fr);
-  }
-
-  .question-banks-page {
-    padding: 24px;
-  }
-}
-
-@media (max-width: 850px) {
-  .question-banks-content {
+@media (max-width: 1100px) {
+  .qb-content {
     grid-template-columns: 1fr;
   }
 
-  .question-banks-header {
-    flex-direction: column;
+  .qb-bank-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 12px;
   }
 }
 
-@media (max-width: 550px) {
-  .question-banks-page {
+@media (max-width: 600px) {
+  .qb-bank-list {
+    grid-template-columns: 1fr;
+  }
+
+  .qb-questions-panel {
     padding: 16px;
   }
 
-  .questions-panel {
-    padding: 14px;
-  }
-
-  .questions-panel-header {
+  .qb-questions-panel-header {
     flex-direction: column;
-    align-items: flex-start;
+    align-items: stretch;
   }
 
-  .question-modal {
+  .qb-modal {
     padding: 18px;
+  }
+
+  .qb-modal-actions {
+    flex-direction: column-reverse;
+  }
+
+  .qb-modal-actions .qb-btn {
+    width: 100%;
   }
 }

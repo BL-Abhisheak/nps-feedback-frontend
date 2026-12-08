@@ -1,11 +1,20 @@
-
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 function NewBankModal({ onClose, onSubmit }) {
   const [bankName, setBankName] = useState('')
   const [semester, setSemester] = useState('Sem 1')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape' && !saving) {
+        onClose()
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [onClose, saving])
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -31,29 +40,33 @@ function NewBankModal({ onClose, onSubmit }) {
   }
 
   return (
-    <div className="modal-overlay">
-      <div className="question-modal">
-
-        <div className="modal-header">
-          <h2>Create New Bank</h2>
+    <div
+      className="qb-modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="new-bank-modal-title"
+    >
+      <div className="qb-modal">
+        <div className="qb-modal-header">
+          <h2 id="new-bank-modal-title">Create New Bank</h2>
 
           <button
             type="button"
-            className="modal-close"
+            className="qb-modal-close"
             onClick={onClose}
             disabled={saving}
+            aria-label="Close modal"
           >
             ×
           </button>
         </div>
 
-        <p className="modal-subtitle">
+        <p className="qb-modal-subtitle">
           Create a common feedback question bank for a semester.
         </p>
 
         <form onSubmit={handleSubmit}>
-
-          <div className="form-group">
+          <div className="qb-form-group">
             <label htmlFor="bankName">Bank Name</label>
 
             <input
@@ -66,7 +79,7 @@ function NewBankModal({ onClose, onSubmit }) {
             />
           </div>
 
-          <div className="form-group">
+          <div className="qb-form-group">
             <label htmlFor="semester">Semester</label>
 
             <select
@@ -86,15 +99,16 @@ function NewBankModal({ onClose, onSubmit }) {
             </select>
           </div>
 
-          {error && (
-            <p className="error-message">{error}</p>
-          )}
+          {error ? (
+            <p className="qb-error-message" role="alert">
+              {error}
+            </p>
+          ) : null}
 
-          <div className="modal-actions">
-
+          <div className="qb-modal-actions">
             <button
               type="button"
-              className="secondary-button"
+              className="qb-btn qb-btn-secondary"
               onClick={onClose}
               disabled={saving}
             >
@@ -103,16 +117,13 @@ function NewBankModal({ onClose, onSubmit }) {
 
             <button
               type="submit"
-              className="primary-button"
+              className="qb-btn qb-btn-primary"
               disabled={saving}
             >
               {saving ? 'Creating...' : 'Create Bank'}
             </button>
-
           </div>
-
         </form>
-
       </div>
     </div>
   )

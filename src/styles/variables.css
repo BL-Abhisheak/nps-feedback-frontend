@@ -29,7 +29,13 @@
   --color-nps-moderate: #b45309;
   --color-nps-positive: #0b666a;
 
+  --header-height: 60px;
   --sidebar-width: 236px;
+
+  --z-sidebar: 30;
+  --z-backdrop: 35;
+  --z-header: 40;
+  --z-modal: 1000;
 
   --radius-sm: 7px;
   --radius-md: 8px;

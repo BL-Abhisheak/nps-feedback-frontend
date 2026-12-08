@@ -8,7 +8,7 @@ export function BrandLogo({
   compact = false,
 }) {
   return (
-    <header className={compact ? 'brand-header brand-header--compact' : 'brand-header'}>
+    <div className={compact ? 'brand-header brand-header--compact' : 'brand-header'}>
       <div className="brand-badge" aria-hidden="true">
         NPS
       </div>
@@ -16,6 +16,6 @@ export function BrandLogo({
         <span className="brand-title">NPS Studio</span>
         {subtitle ? <span className="brand-subtitle">{subtitle}</span> : null}
       </div>
-    </header>
+    </div>
   )
 }
