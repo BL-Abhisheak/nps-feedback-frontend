@@ -3,9 +3,12 @@ import './BrandLogo.css'
 /**
  * Displays the NPS Studio brand badge and title block.
  */
-export function BrandLogo({ subtitle = 'Session feedback for CoE labs' }) {
+export function BrandLogo({
+  subtitle = 'Session feedback for CoE labs',
+  compact = false,
+}) {
   return (
-    <header className="brand-header">
+    <header className={compact ? 'brand-header brand-header--compact' : 'brand-header'}>
       <div className="brand-badge" aria-hidden="true">
         NPS
       </div>

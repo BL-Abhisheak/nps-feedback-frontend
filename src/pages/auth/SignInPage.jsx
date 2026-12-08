@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { BrandLogo } from '../../components/common/BrandLogo'
 import { AuthLayout } from '../../components/layout/AuthLayout'
+import { IS_DEV_AUTH_BYPASS } from '../../config/env'
 import { useAuth } from '../../hooks/useAuth'
 import { loginWithEmail } from '../../services/authService'
 import './SignInPage.css'
@@ -22,6 +23,17 @@ export function SignInPage() {
     event.preventDefault()
 
     const trimmedEmail = email.trim()
+    if (IS_DEV_AUTH_BYPASS) {
+      setError('')
+      signIn({
+        email: trimmedEmail || 'ajit@bridgelabz.com',
+        name: 'Ajit',
+        roleLabel: 'Super Admin',
+      })
+      navigate('/', { replace: true })
+      return
+    }
+
     if (!trimmedEmail) {
       setError('Please enter your email address.')
       return
