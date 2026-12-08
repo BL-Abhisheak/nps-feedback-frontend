@@ -1,4 +1,4 @@
-import { Navigate } from 'react-router-dom'
+import { Navigate, Outlet } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 
 /**
@@ -11,5 +11,5 @@ export function ProtectedRoute({ children }) {
     return <Navigate to="/signin" replace />
   }
 
-  return children
+  return children ?? <Outlet />
 }

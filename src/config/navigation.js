@@ -71,14 +71,4 @@ export const ADMIN_SECTION_PLACEHOLDERS = [
     emptyDescription:
       'Cross-wave trend charts and question comparison tables will live here.',
   },
-  {
-    id: 'question-banks',
-    path: '/question-banks',
-    group: 'Set up',
-    title: 'Question banks',
-    subtitle: 'Manage shared and CoE-specific reusable questions for survey forms.',
-    emptyTitle: 'Question banks module is ready to connect',
-    emptyDescription:
-      'Bank management, question type editor, and CSV/JSON bulk import will live here.',
-  },
 ]

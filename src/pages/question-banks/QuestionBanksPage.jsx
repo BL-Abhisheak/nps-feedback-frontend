@@ -1,11 +1,9 @@
-
 import { useEffect, useState } from 'react'
-import './QuestionBanksPage.css'
-
+import { PageHeader } from '../../components/common/PageHeader'
 import { questionBankService } from '../../services/questionBankService'
-
 import AddQuestionModal from './AddQuestionModal'
 import NewBankModal from './NewBankModal'
+import './QuestionBanksPage.css'
 
 function formatQuestionOptions(question) {
   const options = question.options ?? []
@@ -35,11 +33,8 @@ function QuestionBanksPage() {
 
   const [error, setError] = useState('')
 
-  const [showAddQuestionModal, setShowAddQuestionModal] =
-    useState(false)
-
-  const [showNewBankModal, setShowNewBankModal] =
-    useState(false)
+  const [showAddQuestionModal, setShowAddQuestionModal] = useState(false)
+  const [showNewBankModal, setShowNewBankModal] = useState(false)
 
   // Load question banks when the page opens
   useEffect(() => {
@@ -136,8 +131,8 @@ function QuestionBanksPage() {
               ...bank,
               questionCount: updatedQuestions.length,
             }
-          : bank
-      )
+          : bank,
+      ),
     )
 
     setSelectedBank((previousBank) => ({
@@ -153,202 +148,157 @@ function QuestionBanksPage() {
   async function handleCreateBank(bankData) {
     const newBank = await questionBankService.createBank(bankData)
 
-    setBanks((previousBanks) => [
-      ...previousBanks,
-      newBank,
-    ])
-
-    // Automatically select the new bank
+    setBanks((previousBanks) => [...previousBanks, newBank])
     setSelectedBank(newBank)
-
-    // Clear the questions table
     setQuestions([])
-
-    // Close modal
     setShowNewBankModal(false)
-
     setError('')
   }
 
-  if (loadingBanks) {
-    return (
-      <main className="question-banks-page">
-        <p>Loading question banks...</p>
-      </main>
-    )
-  }
+  const pageHeaderActions = (
+    <button
+      className="page-action-button page-action-button--secondary"
+      type="button"
+      onClick={() => {
+        setError('')
+        setShowNewBankModal(true)
+      }}
+    >
+      + New bank
+    </button>
+  )
 
   return (
-    <main className="question-banks-page">
+    <div className="question-banks-page">
+      <PageHeader
+        title="Question banks"
+        subtitle="Admins keep a common bank per semester. Survey forms pick their questions from a bank, and each form question stays mapped to its bank question."
+        actions={pageHeaderActions}
+      />
 
-      {/* Page Header */}
-      <header className="question-banks-header">
-        <div>
-          <h1>Question banks</h1>
-
-          <p>
-            Admins keep a common bank per semester.
-            Survey forms pick their questions from a bank,
-            and each form question stays mapped to its bank question.
-          </p>
-        </div>
-
-        <button
-          className="secondary-button"
-          type="button"
-          onClick={() => {
-            setError('')
-            setShowNewBankModal(true)
-          }}
-        >
-          + New bank
-        </button>
-      </header>
-
-      {/* Main Content */}
-      <section className="question-banks-content">
-
-        {/* Bank List */}
-        <div className="bank-list">
-
-          {banks.length === 0 ? (
-            <p>No question banks available.</p>
-          ) : (
-            banks.map((bank) => (
-              <button
-                key={bank.id}
-                type="button"
-                className={`bank-card ${
-                  selectedBank?.id === bank.id ? 'selected' : ''
-                }`}
-                onClick={() => {
-                  setError('')
-                  setSelectedBank(bank)
-                }}
-              >
-                <strong>{bank.name}</strong>
-
-                <span>
-                  {bank.semester} · {bank.questionCount} questions
-                  · used by {bank.surveyCount} surveys
-                </span>
-              </button>
-            ))
-          )}
-
-        </div>
-
-        {/* Questions Panel */}
-        <section className="questions-panel">
-
-          <div className="questions-panel-header">
-            <h2>
-              {selectedBank?.name ?? 'Select a question bank'}
-            </h2>
-
-            <button
-              className="primary-button"
-              type="button"
-              disabled={!selectedBank || loadingQuestions}
-              onClick={() => {
-                setError('')
-                setShowAddQuestionModal(true)
-              }}
-            >
-              + Add question
-            </button>
+      {loadingBanks ? (
+        <section className="qb-state-card" aria-busy="true">
+          <p className="qb-loading-message">Loading question banks...</p>
+        </section>
+      ) : (
+        <section className="qb-content">
+          <div className="qb-bank-list" role="list" aria-label="Question banks">
+            {banks.length === 0 ? (
+              <div className="qb-state-card">
+                <p className="qb-loading-message">No question banks available.</p>
+              </div>
+            ) : (
+              banks.map((bank) => (
+                <button
+                  key={bank.id}
+                  type="button"
+                  className={`qb-bank-card ${
+                    selectedBank?.id === bank.id ? 'qb-bank-card--selected' : ''
+                  }`}
+                  onClick={() => {
+                    setError('')
+                    setSelectedBank(bank)
+                  }}
+                >
+                  <strong>{bank.name}</strong>
+                  <span>
+                    {bank.semester} · {bank.questionCount} questions · used by{' '}
+                    {bank.surveyCount} surveys
+                  </span>
+                </button>
+              ))
+            )}
           </div>
 
-          {/* Error Message */}
-          {error && (
-            <p className="error-message">{error}</p>
-          )}
+          <section className="qb-questions-panel">
+            <div className="qb-questions-panel-header">
+              <h2>{selectedBank?.name ?? 'Select a question bank'}</h2>
 
-          {/* Questions Table */}
-          {loadingQuestions ? (
-            <p className="loading-message">
-              Loading questions...
-            </p>
-          ) : (
-            <div className="questions-table-wrapper">
-
-              <table className="questions-table">
-
-                <thead>
-                  <tr>
-                    <th>Code</th>
-                    <th>Question</th>
-                    <th>Type</th>
-                    <th>Options / Scale</th>
-                    <th>In Forms</th>
-                  </tr>
-                </thead>
-
-                <tbody>
-                  {questions.length === 0 ? (
-                    <tr>
-                      <td colSpan="5" className="empty-message">
-                        No questions available in this bank.
-                      </td>
-                    </tr>
-                  ) : (
-                    questions.map((question) => (
-                      <tr key={question.id}>
-
-                        <td className="question-code">
-                          {question.code}
-                        </td>
-
-                        <td className="question-text">
-                          {question.question}
-                        </td>
-
-                        <td>
-                          <span className="question-type">
-                            {question.type}
-                          </span>
-                        </td>
-
-                        <td className="question-options">
-                          {formatQuestionOptions(question)}
-                        </td>
-
-                        <td className="forms-count">
-                          {question.inForms}
-                        </td>
-
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-
-              </table>
-
+              <button
+                className="qb-btn qb-btn-primary"
+                type="button"
+                disabled={!selectedBank || loadingQuestions}
+                onClick={() => {
+                  setError('')
+                  setShowAddQuestionModal(true)
+                }}
+              >
+                + Add question
+              </button>
             </div>
-          )}
 
+            {error ? (
+              <p className="qb-error-message" role="alert">
+                {error}
+              </p>
+            ) : null}
+
+            {loadingQuestions ? (
+              <p className="qb-loading-message">Loading questions...</p>
+            ) : (
+              <div className="qb-table-wrapper">
+                <table className="qb-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Code</th>
+                      <th scope="col">Question</th>
+                      <th scope="col">Type</th>
+                      <th scope="col">Options / Scale</th>
+                      <th scope="col" className="qb-col-numeric">
+                        In Forms
+                      </th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    {questions.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="qb-empty-message">
+                          No questions available in this bank.
+                        </td>
+                      </tr>
+                    ) : (
+                      questions.map((question) => (
+                        <tr key={question.id}>
+                          <td className="qb-question-code">{question.code}</td>
+                          <td className="qb-question-text">{question.question}</td>
+                          <td>
+                            <span className="qb-question-type">
+                              {question.type}
+                            </span>
+                          </td>
+                          <td className="qb-question-options">
+                            {formatQuestionOptions(question)}
+                          </td>
+                          <td className="qb-col-numeric qb-forms-count">
+                            {question.inForms}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
         </section>
+      )}
 
-      </section>
-
-      {/* Add Question Modal */}
-      {showAddQuestionModal && selectedBank && (
+      {showAddQuestionModal && selectedBank ? (
         <AddQuestionModal
           bank={selectedBank}
           onClose={() => setShowAddQuestionModal(false)}
           onSubmit={handleAddQuestion}
         />
-      )}
+      ) : null}
 
-      {/* New Bank Modal */}
-      {showNewBankModal && (
+      {showNewBankModal ? (
         <NewBankModal
           onClose={() => setShowNewBankModal(false)}
           onSubmit={handleCreateBank}
         />
-      )}
-
-    </main>
+      ) : null}
+    </div>
   )
 }
 

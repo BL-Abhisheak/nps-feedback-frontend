@@ -2,74 +2,38 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { BrandLogo } from '../../components/common/BrandLogo'
 import { AuthLayout } from '../../components/layout/AuthLayout'
-import { IS_DEV_AUTH_BYPASS } from '../../config/env'
 import { useAuth } from '../../hooks/useAuth'
-import { loginWithEmail } from '../../services/authService'
 import './SignInPage.css'
 
 /**
- * Sign-in page for NPS Studio with email and password authentication.
+ * Sign-in page for NPS Studio.
+ * Temporarily bypasses backend authentication and accepts any dummy credentials.
  */
 export function SignInPage() {
   const navigate = useNavigate()
   const { signIn } = useAuth()
 
-  const [email, setEmail] = useState('')
+  const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
-  const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const handleSubmit = async (event) => {
+  const handleSubmit = (event) => {
     event.preventDefault()
 
-    const trimmedEmail = email.trim()
-    if (IS_DEV_AUTH_BYPASS) {
-      setError('')
-      signIn({
-        email: trimmedEmail || 'ajit@bridgelabz.com',
-        name: 'Ajit',
-        roleLabel: 'Super Admin',
-      })
-      navigate('/', { replace: true })
-      return
-    }
-
-    if (!trimmedEmail) {
-      setError('Please enter your email address.')
-      return
-    }
-
-    if (!password) {
-      setError('Please enter your password.')
-      return
-    }
+    const trimmedUsername = username.trim()
+    const displayName = trimmedUsername
+      ? trimmedUsername.includes('@')
+        ? trimmedUsername.split('@')[0]
+        : trimmedUsername
+      : 'Ajit'
 
     setError('')
-    setIsSubmitting(true)
-
-    try {
-      const authResult = await loginWithEmail({
-        email: trimmedEmail,
-        password,
-      })
-
-      signIn({
-        email: authResult.user?.email ?? authResult.email ?? trimmedEmail,
-        name: authResult.user?.name ?? authResult.name ?? trimmedEmail,
-        roleLabel:
-          authResult.user?.role ?? authResult.role ?? 'Authenticated User',
-        token: authResult.token ?? authResult.accessToken ?? null,
-      })
-      navigate('/', { replace: true })
-    } catch (submitError) {
-      setError(
-        submitError instanceof Error
-          ? submitError.message
-          : 'Sign in failed. Please try again.',
-      )
-    } finally {
-      setIsSubmitting(false)
-    }
+    signIn({
+      email: trimmedUsername || 'ajit@bridgelabz.com',
+      name: displayName,
+      roleLabel: 'Super Admin',
+    })
+    navigate('/question-banks', { replace: true })
   }
 
   return (
@@ -85,18 +49,17 @@ export function SignInPage() {
       <form className="signin-form" onSubmit={handleSubmit} noValidate>
         <div className="form-field">
           <label className="field-label" htmlFor="signin-email">
-            Email
+            Username or email
           </label>
           <input
             id="signin-email"
-            name="email"
-            type="email"
-            autoComplete="email"
+            name="username"
+            type="text"
+            autoComplete="username"
+            placeholder="Enter any dummy username or email"
             className="field-input"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            disabled={isSubmitting}
-            required
+            value={username}
+            onChange={(event) => setUsername(event.target.value)}
           />
         </div>
 
@@ -109,11 +72,10 @@ export function SignInPage() {
             name="password"
             type="password"
             autoComplete="current-password"
+            placeholder="Enter any dummy password"
             className="field-input"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
-            disabled={isSubmitting}
-            required
           />
         </div>
 
@@ -123,12 +85,8 @@ export function SignInPage() {
           </p>
         ) : null}
 
-        <button
-          type="submit"
-          className="signin-button"
-          disabled={isSubmitting}
-        >
-          {isSubmitting ? 'Signing in...' : 'Sign in'}
+        <button type="submit" className="signin-button">
+          Sign in
         </button>
       </form>
     </AuthLayout>
