@@ -56,7 +56,7 @@ export function SignInPage() {
             name="username"
             type="text"
             autoComplete="username"
-            placeholder="Enter any dummy username or email"
+            placeholder="Enter username or email"
             className="field-input"
             value={username}
             onChange={(event) => setUsername(event.target.value)}
@@ -72,7 +72,7 @@ export function SignInPage() {
             name="password"
             type="password"
             autoComplete="current-password"
-            placeholder="Enter any dummy password"
+            placeholder="Enter password"
             className="field-input"
             value={password}
             onChange={(event) => setPassword(event.target.value)}

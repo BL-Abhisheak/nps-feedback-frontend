@@ -1,9 +1,18 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { NavIcon } from '../../components/common/NavIcon'
 import { PageHeader } from '../../components/common/PageHeader'
-import { questionBankService } from '../../services/questionBankService'
+import {
+  questionBankService,
+  SUPPORTED_QUESTION_TYPES,
+} from '../../services/questionBankService'
 import AddQuestionModal from './AddQuestionModal'
+import ConfirmDialog from './ConfirmDialog'
+import ImportQuestionsModal from './ImportQuestionsModal'
 import NewBankModal from './NewBankModal'
 import './QuestionBanksPage.css'
+
+const LOCKED_TOOLTIP =
+  'This question is currently used in one or more feedback forms and cannot be modified.'
 
 function formatQuestionOptions(question) {
   const options = question.options ?? []
@@ -25,38 +34,101 @@ function formatQuestionOptions(question) {
 
 function QuestionBanksPage() {
   const [banks, setBanks] = useState([])
-  const [selectedBank, setSelectedBank] = useState(null)
-  const [questions, setQuestions] = useState([])
+  const [selectedBankId, setSelectedBankId] = useState(null)
+
+  const [activeQuestions, setActiveQuestions] = useState([])
+  const [archivedQuestions, setArchivedQuestions] = useState([])
+  const [viewMode, setViewMode] = useState('active') // 'active' | 'archived'
+
+  const [searchQuery, setSearchQuery] = useState('')
+  const [selectedTypeFilter, setSelectedTypeFilter] = useState('')
 
   const [loadingBanks, setLoadingBanks] = useState(true)
   const [loadingQuestions, setLoadingQuestions] = useState(false)
 
   const [error, setError] = useState('')
+  const [statusMessage, setStatusMessage] = useState('')
 
-  const [showAddQuestionModal, setShowAddQuestionModal] = useState(false)
-  const [showNewBankModal, setShowNewBankModal] = useState(false)
+  const [bankModalState, setBankModalState] = useState({
+    open: false,
+    bank: null,
+  })
+  const [questionModalState, setQuestionModalState] = useState({
+    open: false,
+    question: null,
+  })
+  const [showImportModal, setShowImportModal] = useState(false)
+  const [confirmState, setConfirmState] = useState({
+    open: false,
+    action: null, // 'archive' | 'restore' | 'delete'
+    question: null,
+    loading: false,
+    error: '',
+  })
 
-  // Load question banks when the page opens
+  const selectedBank = useMemo(
+    () => banks.find((bank) => bank.id === selectedBankId) ?? null,
+    [banks, selectedBankId],
+  )
+
+  const refreshBanks = useCallback(async (preferredBankId = null) => {
+    const bankData = await questionBankService.getBanks()
+    setBanks(bankData)
+
+    setSelectedBankId((currentId) => {
+      const targetId = preferredBankId ?? currentId
+      if (targetId && bankData.some((b) => b.id === targetId)) {
+        return targetId
+      }
+      return bankData[0]?.id ?? null
+    })
+  }, [])
+
+  const loadBankQuestions = useCallback(async (bankId) => {
+    if (!bankId) {
+      setActiveQuestions([])
+      setArchivedQuestions([])
+      return
+    }
+
+    setLoadingQuestions(true)
+    setError('')
+
+    try {
+      const [activeData, archivedData] = await Promise.all([
+        questionBankService.getQuestionsByBank(bankId, { archived: false }),
+        questionBankService.getQuestionsByBank(bankId, { archived: true }),
+      ])
+      setActiveQuestions(activeData)
+      setArchivedQuestions(archivedData)
+    } catch (err) {
+      console.error(err)
+      setActiveQuestions([])
+      setArchivedQuestions([])
+      setError('Failed to load questions for this bank.')
+    } finally {
+      setLoadingQuestions(false)
+    }
+  }, [])
+
+  // Initial load of question banks
   useEffect(() => {
     let isMounted = true
 
-    async function loadBanks() {
+    async function initBanks() {
       try {
         setLoadingBanks(true)
         setError('')
 
         const bankData = await questionBankService.getBanks()
-
         if (isMounted) {
           setBanks(bankData)
-
           if (bankData.length > 0) {
-            setSelectedBank(bankData[0])
+            setSelectedBankId(bankData[0].id)
           }
         }
       } catch (err) {
         console.error(err)
-
         if (isMounted) {
           setError('Failed to load question banks.')
         }
@@ -67,92 +139,158 @@ function QuestionBanksPage() {
       }
     }
 
-    loadBanks()
+    initBanks()
 
     return () => {
       isMounted = false
     }
   }, [])
 
-  // Load questions whenever selected bank changes
+  // Load active + archived questions when selected bank changes
   useEffect(() => {
-    if (!selectedBank) {
-      setQuestions([])
+    if (!selectedBankId) {
+      setActiveQuestions([])
+      setArchivedQuestions([])
       return
     }
 
-    let isMounted = true
+    loadBankQuestions(selectedBankId)
+  }, [selectedBankId, loadBankQuestions])
 
-    async function loadQuestions() {
-      try {
-        setLoadingQuestions(true)
-        setError('')
+  const currentTabQuestions =
+    viewMode === 'archived' ? archivedQuestions : activeQuestions
 
-        const questionData =
-          await questionBankService.getQuestionsByBank(selectedBank.id)
+  const filteredQuestions = useMemo(() => {
+    const normalizedSearch = searchQuery.trim().toLowerCase()
 
-        if (isMounted) {
-          setQuestions(questionData)
-        }
-      } catch (err) {
-        console.error(err)
+    return currentTabQuestions.filter((question) => {
+      const matchesType =
+        !selectedTypeFilter || question.type === selectedTypeFilter
+      const matchesSearch =
+        !normalizedSearch ||
+        question.question.toLowerCase().includes(normalizedSearch)
+      return matchesType && matchesSearch
+    })
+  }, [currentTabQuestions, searchQuery, selectedTypeFilter])
 
-        if (isMounted) {
-          setQuestions([])
-          setError('Failed to load questions for this bank.')
-        }
-      } finally {
-        if (isMounted) {
-          setLoadingQuestions(false)
-        }
-      }
+  const hasActiveFilters =
+    searchQuery.trim().length > 0 || selectedTypeFilter !== ''
+
+  async function handleBankSubmit(bankData) {
+    if (bankModalState.bank) {
+      const updated = await questionBankService.updateBank(
+        bankModalState.bank.id,
+        bankData,
+      )
+      await refreshBanks(updated.id)
+      setStatusMessage(`Updated question bank "${updated.name}".`)
+    } else {
+      const created = await questionBankService.createBank(bankData)
+      await refreshBanks(created.id)
+      setViewMode('active')
+      setStatusMessage(`Created question bank "${created.name}".`)
     }
 
-    loadQuestions()
-
-    return () => {
-      isMounted = false
-    }
-  }, [selectedBank])
-
-  // Add question to selected bank
-  async function handleAddQuestion(questionData) {
-    await questionBankService.addQuestion(questionData)
-
-    const updatedQuestions =
-      await questionBankService.getQuestionsByBank(selectedBank.id)
-
-    setQuestions(updatedQuestions)
-
-    setBanks((previousBanks) =>
-      previousBanks.map((bank) =>
-        bank.id === selectedBank.id
-          ? {
-              ...bank,
-              questionCount: updatedQuestions.length,
-            }
-          : bank,
-      ),
-    )
-
-    setSelectedBank((previousBank) => ({
-      ...previousBank,
-      questionCount: updatedQuestions.length,
-    }))
-
-    setShowAddQuestionModal(false)
+    setBankModalState({ open: false, bank: null })
     setError('')
   }
 
-  // Create a new question bank
-  async function handleCreateBank(bankData) {
-    const newBank = await questionBankService.createBank(bankData)
+  async function handleQuestionSubmit(questionData) {
+    if (questionModalState.question) {
+      const updated = await questionBankService.updateQuestion(
+        questionModalState.question.id,
+        questionData,
+      )
+      setStatusMessage(`Updated question "${updated.code}".`)
+    } else {
+      const created = await questionBankService.addQuestion(questionData)
+      setStatusMessage(`Added question "${created.code}".`)
+    }
 
-    setBanks((previousBanks) => [...previousBanks, newBank])
-    setSelectedBank(newBank)
-    setQuestions([])
-    setShowNewBankModal(false)
+    await Promise.all([
+      loadBankQuestions(selectedBank.id),
+      refreshBanks(selectedBank.id),
+    ])
+    setQuestionModalState({ open: false, question: null })
     setError('')
+  }
+
+  async function handleBulkImport(validRows) {
+    const result = await questionBankService.bulkImportQuestions(
+      selectedBank.id,
+      validRows,
+    )
+    await Promise.all([
+      loadBankQuestions(selectedBank.id),
+      refreshBanks(selectedBank.id),
+    ])
+    if (result.importedCount > 0) {
+      setStatusMessage(
+        `Imported ${result.importedCount} question${
+          result.importedCount === 1 ? '' : 's'
+        } into "${selectedBank.name}".`,
+      )
+    }
+    return result
+  }
+
+  function openConfirmDialog(action, question) {
+    setConfirmState({
+      open: true,
+      action,
+      question,
+      loading: false,
+      error: '',
+    })
+  }
+
+  function closeConfirmDialog() {
+    setConfirmState({
+      open: false,
+      action: null,
+      question: null,
+      loading: false,
+      error: '',
+    })
+  }
+
+  async function handleConfirmAction() {
+    const { action, question } = confirmState
+    if (!question || !action) {
+      return
+    }
+
+    setConfirmState((prev) => ({ ...prev, loading: true, error: '' }))
+
+    try {
+      if (action === 'archive') {
+        await questionBankService.archiveQuestion(question.id)
+        setStatusMessage(`Archived question "${question.code}".`)
+      } else if (action === 'restore') {
+        await questionBankService.restoreQuestion(question.id)
+        setStatusMessage(`Restored question "${question.code}" to active bank.`)
+      } else if (action === 'delete') {
+        await questionBankService.deleteQuestion(question.id)
+        setStatusMessage(`Deleted question "${question.code}".`)
+      }
+
+      await Promise.all([
+        loadBankQuestions(selectedBank.id),
+        refreshBanks(selectedBank.id),
+      ])
+      closeConfirmDialog()
+    } catch (err) {
+      setConfirmState((prev) => ({
+        ...prev,
+        loading: false,
+        error: err.message || 'Operation failed.',
+      }))
+    }
+  }
+
+  function clearFilters() {
+    setSearchQuery('')
+    setSelectedTypeFilter('')
   }
 
   const pageHeaderActions = (
@@ -161,12 +299,45 @@ function QuestionBanksPage() {
       type="button"
       onClick={() => {
         setError('')
-        setShowNewBankModal(true)
+        setStatusMessage('')
+        setBankModalState({ open: true, bank: null })
       }}
     >
       + New bank
     </button>
   )
+
+  const confirmDialogConfig = useMemo(() => {
+    if (!confirmState.open || !confirmState.question) {
+      return null
+    }
+
+    const code = confirmState.question.code
+    if (confirmState.action === 'archive') {
+      return {
+        title: 'Archive Question',
+        message: `Archive "${code}"? Archived questions are hidden from the active question bank listing and cannot be added to new forms, while existing forms remain intact. You can restore it anytime from the Archived tab.`,
+        confirmLabel: 'Archive Question',
+        confirmTone: 'primary',
+      }
+    }
+
+    if (confirmState.action === 'restore') {
+      return {
+        title: 'Restore Question',
+        message: `Restore "${code}" back to the active question bank listing?`,
+        confirmLabel: 'Restore Question',
+        confirmTone: 'primary',
+      }
+    }
+
+    return {
+      title: 'Delete Question',
+      message: `Permanently delete unused question "${code}"? This action cannot be undone.`,
+      confirmLabel: 'Delete Permanently',
+      confirmTone: 'danger',
+    }
+  }, [confirmState])
 
   return (
     <div className="question-banks-page">
@@ -188,50 +359,184 @@ function QuestionBanksPage() {
                 <p className="qb-loading-message">No question banks available.</p>
               </div>
             ) : (
-              banks.map((bank) => (
-                <button
-                  key={bank.id}
-                  type="button"
-                  className={`qb-bank-card ${
-                    selectedBank?.id === bank.id ? 'qb-bank-card--selected' : ''
-                  }`}
-                  onClick={() => {
-                    setError('')
-                    setSelectedBank(bank)
-                  }}
-                >
-                  <strong>{bank.name}</strong>
-                  <span>
-                    {bank.semester} · {bank.questionCount} questions · used by{' '}
-                    {bank.surveyCount} surveys
-                  </span>
-                </button>
-              ))
+              banks.map((bank) => {
+                const isSelected = selectedBank?.id === bank.id
+                return (
+                  <div
+                    key={bank.id}
+                    role="listitem"
+                    className={`qb-bank-card ${
+                      isSelected ? 'qb-bank-card--selected' : ''
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      className="qb-bank-card-select"
+                      onClick={() => {
+                        setError('')
+                        setStatusMessage('')
+                        setSelectedBankId(bank.id)
+                      }}
+                    >
+                      <strong>{bank.name}</strong>
+                      <span>
+                        {bank.semester} · {bank.questionCount} active
+                        {bank.archivedCount > 0
+                          ? ` · ${bank.archivedCount} archived`
+                          : ''}{' '}
+                        · {bank.surveyCount} surveys
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      className="qb-icon-btn"
+                      title={`Edit ${bank.name}`}
+                      aria-label={`Edit ${bank.name}`}
+                      onClick={() => {
+                        setError('')
+                        setStatusMessage('')
+                        setBankModalState({ open: true, bank })
+                      }}
+                    >
+                      <NavIcon name="edit" />
+                    </button>
+                  </div>
+                )
+              })
             )}
           </div>
 
           <section className="qb-questions-panel">
             <div className="qb-questions-panel-header">
-              <h2>{selectedBank?.name ?? 'Select a question bank'}</h2>
+              <div className="qb-panel-title-wrap">
+                <h2>{selectedBank?.name ?? 'Select a question bank'}</h2>
+                {selectedBank ? (
+                  <span className="qb-panel-semester-badge">
+                    {selectedBank.semester}
+                  </span>
+                ) : null}
+              </div>
 
-              <button
-                className="qb-btn qb-btn-primary"
-                type="button"
-                disabled={!selectedBank || loadingQuestions}
-                onClick={() => {
-                  setError('')
-                  setShowAddQuestionModal(true)
-                }}
-              >
-                + Add question
-              </button>
+              <div className="qb-panel-actions">
+                <button
+                  className="qb-btn qb-btn-secondary"
+                  type="button"
+                  disabled={!selectedBank || loadingQuestions}
+                  onClick={() => {
+                    setError('')
+                    setStatusMessage('')
+                    setShowImportModal(true)
+                  }}
+                >
+                  <NavIcon name="upload" />
+                  <span>Import Questions</span>
+                </button>
+
+                <button
+                  className="qb-btn qb-btn-primary"
+                  type="button"
+                  disabled={!selectedBank || loadingQuestions}
+                  onClick={() => {
+                    setError('')
+                    setStatusMessage('')
+                    setQuestionModalState({ open: true, question: null })
+                  }}
+                >
+                  + Add question
+                </button>
+              </div>
             </div>
+
+            {statusMessage ? (
+              <div className="qb-status-banner" role="status">
+                <span>{statusMessage}</span>
+                <button
+                  type="button"
+                  className="qb-status-dismiss"
+                  onClick={() => setStatusMessage('')}
+                  aria-label="Dismiss notice"
+                >
+                  ×
+                </button>
+              </div>
+            ) : null}
 
             {error ? (
               <p className="qb-error-message" role="alert">
                 {error}
               </p>
             ) : null}
+
+            <div className="qb-toolbar">
+              <div
+                className="qb-view-tabs"
+                role="tablist"
+                aria-label="Question status filter"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={viewMode === 'active'}
+                  className={`qb-view-tab ${
+                    viewMode === 'active' ? 'qb-view-tab--active' : ''
+                  }`}
+                  onClick={() => setViewMode('active')}
+                >
+                  Active ({activeQuestions.length})
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={viewMode === 'archived'}
+                  className={`qb-view-tab ${
+                    viewMode === 'archived' ? 'qb-view-tab--active' : ''
+                  }`}
+                  onClick={() => setViewMode('archived')}
+                >
+                  Archived ({archivedQuestions.length})
+                </button>
+              </div>
+
+              <div className="qb-filter-controls">
+                <div className="qb-search-wrap">
+                  <NavIcon name="search" className="qb-search-icon" />
+                  <input
+                    type="search"
+                    className="qb-search-input"
+                    placeholder="Search questions..."
+                    aria-label="Search questions by text"
+                    value={searchQuery}
+                    onChange={(event) => setSearchQuery(event.target.value)}
+                  />
+                  {searchQuery ? (
+                    <button
+                      type="button"
+                      className="qb-search-clear"
+                      onClick={() => setSearchQuery('')}
+                      aria-label="Clear search"
+                      title="Clear search"
+                    >
+                      ×
+                    </button>
+                  ) : null}
+                </div>
+
+                <select
+                  className="qb-type-select"
+                  aria-label="Filter by question type"
+                  value={selectedTypeFilter}
+                  onChange={(event) => setSelectedTypeFilter(event.target.value)}
+                >
+                  <option value="">All Types</option>
+                  {SUPPORTED_QUESTION_TYPES.map((typeOption) => (
+                    <option key={typeOption} value={typeOption}>
+                      {typeOption}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
 
             {loadingQuestions ? (
               <p className="qb-loading-message">Loading questions...</p>
@@ -247,31 +552,188 @@ function QuestionBanksPage() {
                       <th scope="col" className="qb-col-numeric">
                         In Forms
                       </th>
+                      <th scope="col" className="qb-col-actions">
+                        Actions
+                      </th>
                     </tr>
                   </thead>
 
                   <tbody>
-                    {questions.length === 0 ? (
+                    {currentTabQuestions.length === 0 ? (
                       <tr>
-                        <td colSpan={5} className="qb-empty-message">
-                          No questions available in this bank.
+                        <td colSpan={6} className="qb-empty-message">
+                          {viewMode === 'archived'
+                            ? 'No archived questions in this bank.'
+                            : 'No active questions available in this bank.'}
+                        </td>
+                      </tr>
+                    ) : filteredQuestions.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="qb-empty-message">
+                          <div className="qb-empty-filtered">
+                            <span>
+                              No questions match the current search or type
+                              filter.
+                            </span>
+                            {hasActiveFilters ? (
+                              <button
+                                type="button"
+                                className="qb-btn qb-btn-secondary qb-btn-sm"
+                                onClick={clearFilters}
+                              >
+                                Clear filters
+                              </button>
+                            ) : null}
+                          </div>
                         </td>
                       </tr>
                     ) : (
-                      questions.map((question) => (
-                        <tr key={question.id}>
-                          <td className="qb-question-code">{question.code}</td>
-                          <td className="qb-question-text">{question.question}</td>
+                      filteredQuestions.map((question) => (
+                        <tr
+                          key={question.id}
+                          className={
+                            question.isLocked ? 'qb-row--locked' : undefined
+                          }
+                        >
+                          <td className="qb-question-code">
+                            <div className="qb-code-cell">
+                              <span>{question.code}</span>
+                              {question.isLocked ? (
+                                <span
+                                  className="qb-lock-badge"
+                                  title={LOCKED_TOOLTIP}
+                                  aria-label={LOCKED_TOOLTIP}
+                                >
+                                  <NavIcon name="lock" />
+                                  <span>Locked</span>
+                                </span>
+                              ) : null}
+                            </div>
+                          </td>
+
+                          <td className="qb-question-text">
+                            {question.question}
+                          </td>
+
                           <td>
                             <span className="qb-question-type">
                               {question.type}
                             </span>
                           </td>
+
                           <td className="qb-question-options">
                             {formatQuestionOptions(question)}
                           </td>
+
                           <td className="qb-col-numeric qb-forms-count">
                             {question.inForms}
+                          </td>
+
+                          <td className="qb-col-actions">
+                            <div className="qb-row-actions">
+                              {viewMode === 'archived' ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    className="qb-icon-btn"
+                                    title="View question details"
+                                    aria-label={`View ${question.code}`}
+                                    onClick={() =>
+                                      setQuestionModalState({
+                                        open: true,
+                                        question: {
+                                          ...question,
+                                          isLocked: true,
+                                        },
+                                      })
+                                    }
+                                  >
+                                    <NavIcon name="eye" />
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    className="qb-btn qb-btn-secondary qb-btn-sm"
+                                    title="Restore question to active bank"
+                                    onClick={() =>
+                                      openConfirmDialog('restore', question)
+                                    }
+                                  >
+                                    <NavIcon name="restore" />
+                                    <span>Restore</span>
+                                  </button>
+                                </>
+                              ) : question.isLocked ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    className="qb-icon-btn"
+                                    title="View locked question details"
+                                    aria-label={`View ${question.code}`}
+                                    onClick={() =>
+                                      setQuestionModalState({
+                                        open: true,
+                                        question,
+                                      })
+                                    }
+                                  >
+                                    <NavIcon name="eye" />
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    className="qb-icon-btn qb-icon-btn--disabled"
+                                    disabled
+                                    title={LOCKED_TOOLTIP}
+                                    aria-label={`Edit disabled: ${LOCKED_TOOLTIP}`}
+                                  >
+                                    <NavIcon name="edit" />
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    className="qb-icon-btn qb-icon-btn--archive"
+                                    title="Archive question"
+                                    aria-label={`Archive ${question.code}`}
+                                    onClick={() =>
+                                      openConfirmDialog('archive', question)
+                                    }
+                                  >
+                                    <NavIcon name="archive" />
+                                  </button>
+                                </>
+                              ) : (
+                                <>
+                                  <button
+                                    type="button"
+                                    className="qb-icon-btn"
+                                    title="Edit question"
+                                    aria-label={`Edit ${question.code}`}
+                                    onClick={() => {
+                                      setError('')
+                                      setQuestionModalState({
+                                        open: true,
+                                        question,
+                                      })
+                                    }}
+                                  >
+                                    <NavIcon name="edit" />
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    className="qb-icon-btn qb-icon-btn--danger"
+                                    title="Delete unused question"
+                                    aria-label={`Delete ${question.code}`}
+                                    onClick={() =>
+                                      openConfirmDialog('delete', question)
+                                    }
+                                  >
+                                    <NavIcon name="trash" />
+                                  </button>
+                                </>
+                              )}
+                            </div>
                           </td>
                         </tr>
                       ))
@@ -284,18 +746,44 @@ function QuestionBanksPage() {
         </section>
       )}
 
-      {showAddQuestionModal && selectedBank ? (
+      {questionModalState.open && selectedBank ? (
         <AddQuestionModal
           bank={selectedBank}
-          onClose={() => setShowAddQuestionModal(false)}
-          onSubmit={handleAddQuestion}
+          question={questionModalState.question}
+          onClose={() =>
+            setQuestionModalState({ open: false, question: null })
+          }
+          onSubmit={handleQuestionSubmit}
         />
       ) : null}
 
-      {showNewBankModal ? (
+      {bankModalState.open ? (
         <NewBankModal
-          onClose={() => setShowNewBankModal(false)}
-          onSubmit={handleCreateBank}
+          bank={bankModalState.bank}
+          onClose={() => setBankModalState({ open: false, bank: null })}
+          onSubmit={handleBankSubmit}
+        />
+      ) : null}
+
+      {showImportModal && selectedBank ? (
+        <ImportQuestionsModal
+          bank={selectedBank}
+          existingQuestions={[...activeQuestions, ...archivedQuestions]}
+          onClose={() => setShowImportModal(false)}
+          onImport={handleBulkImport}
+        />
+      ) : null}
+
+      {confirmDialogConfig ? (
+        <ConfirmDialog
+          title={confirmDialogConfig.title}
+          message={confirmDialogConfig.message}
+          confirmLabel={confirmDialogConfig.confirmLabel}
+          confirmTone={confirmDialogConfig.confirmTone}
+          loading={confirmState.loading}
+          error={confirmState.error}
+          onConfirm={handleConfirmAction}
+          onCancel={closeConfirmDialog}
         />
       ) : null}
     </div>

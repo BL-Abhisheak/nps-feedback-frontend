@@ -1,11 +1,23 @@
 import { useEffect, useState } from 'react'
+import { NavIcon } from '../../components/common/NavIcon'
+import {
+  OPTION_REQUIRED_TYPES,
+  SUPPORTED_QUESTION_TYPES,
+} from '../../services/questionBankService'
 
-function AddQuestionModal({ bank, onClose, onSubmit }) {
-  const [code, setCode] = useState('')
-  const [question, setQuestion] = useState('')
-  const [type, setType] = useState('Paragraph')
-  const [options, setOptions] = useState('')
-  const [rowCount, setRowCount] = useState('1')
+function AddQuestionModal({ bank, question: initialQuestion = null, onClose, onSubmit }) {
+  const isEditMode = Boolean(initialQuestion)
+  const isLocked = Boolean(initialQuestion?.isLocked)
+
+  const [code, setCode] = useState(initialQuestion?.code ?? '')
+  const [questionText, setQuestionText] = useState(initialQuestion?.question ?? '')
+  const [type, setType] = useState(initialQuestion?.type ?? 'Paragraph')
+  const [options, setOptions] = useState(
+    initialQuestion?.options?.length ? initialQuestion.options.join(', ') : '',
+  )
+  const [rowCount, setRowCount] = useState(
+    initialQuestion?.rowCount ? String(initialQuestion.rowCount) : '1',
+  )
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
 
@@ -22,32 +34,30 @@ function AddQuestionModal({ bank, onClose, onSubmit }) {
   async function handleSubmit(event) {
     event.preventDefault()
 
-    if (!code.trim() || !question.trim()) {
+    if (isLocked) {
+      return
+    }
+
+    if (!code.trim() || !questionText.trim()) {
       setError('Question code and question are required.')
       return
     }
 
+    const requiresOptions = OPTION_REQUIRED_TYPES.has(type)
     const parsedOptions =
-      options.trim() && type !== 'Paragraph' && type !== 'Email'
+      options.trim() && requiresOptions
         ? options
             .split(',')
             .map((option) => option.trim())
             .filter(Boolean)
         : []
 
-    if (
-      type !== 'Paragraph' &&
-      type !== 'Email' &&
-      parsedOptions.length === 0
-    ) {
+    if (requiresOptions && parsedOptions.length === 0) {
       setError('Please enter at least one option.')
       return
     }
 
-    if (
-      type === 'Multiple-choice grid' &&
-      Number(rowCount) < 1
-    ) {
+    if (type === 'Multiple-choice grid' && Number(rowCount) < 1) {
       setError('Grid must have at least one row.')
       return
     }
@@ -55,11 +65,10 @@ function AddQuestionModal({ bank, onClose, onSubmit }) {
     const questionData = {
       bankId: bank.id,
       code: code.trim().toUpperCase(),
-      question: question.trim(),
+      question: questionText.trim(),
       type,
       options: parsedOptions,
       rowCount: type === 'Multiple-choice grid' ? Number(rowCount) : 0,
-      inForms: 0,
     }
 
     try {
@@ -68,7 +77,10 @@ function AddQuestionModal({ bank, onClose, onSubmit }) {
 
       await onSubmit(questionData)
     } catch (err) {
-      setError(err.message || 'Failed to add question.')
+      setError(
+        err.message ||
+          (isEditMode ? 'Failed to update question.' : 'Failed to add question.'),
+      )
     } finally {
       setSaving(false)
     }
@@ -79,11 +91,17 @@ function AddQuestionModal({ bank, onClose, onSubmit }) {
       className="qb-modal-overlay"
       role="dialog"
       aria-modal="true"
-      aria-labelledby="add-question-modal-title"
+      aria-labelledby="question-modal-title"
     >
       <div className="qb-modal">
         <div className="qb-modal-header">
-          <h2 id="add-question-modal-title">Add Question</h2>
+          <h2 id="question-modal-title">
+            {isLocked
+              ? 'Question Details (Locked)'
+              : isEditMode
+                ? 'Edit Question'
+                : 'Add Question'}
+          </h2>
 
           <button
             type="button"
@@ -97,8 +115,22 @@ function AddQuestionModal({ bank, onClose, onSubmit }) {
         </div>
 
         <p className="qb-modal-subtitle">
-          Add a feedback question to {bank.name}
+          {isLocked
+            ? `Viewing locked question in ${bank.name}`
+            : isEditMode
+              ? `Update feedback question in ${bank.name}`
+              : `Add a feedback question to ${bank.name}`}
         </p>
+
+        {isLocked ? (
+          <div className="qb-locked-banner" role="status">
+            <NavIcon name="lock" className="qb-locked-banner-icon" />
+            <span>
+              This question is currently used in one or more feedback forms and
+              cannot be modified.
+            </span>
+          </div>
+        ) : null}
 
         <form onSubmit={handleSubmit}>
           <div className="qb-form-group">
@@ -110,6 +142,8 @@ function AddQuestionModal({ bank, onClose, onSubmit }) {
               placeholder="Q_FEEDBACK"
               value={code}
               onChange={(event) => setCode(event.target.value)}
+              disabled={isLocked || saving}
+              readOnly={isLocked}
               required
             />
           </div>
@@ -121,8 +155,10 @@ function AddQuestionModal({ bank, onClose, onSubmit }) {
               id="questionText"
               rows="3"
               placeholder="Enter your feedback question"
-              value={question}
-              onChange={(event) => setQuestion(event.target.value)}
+              value={questionText}
+              onChange={(event) => setQuestionText(event.target.value)}
+              disabled={isLocked || saving}
+              readOnly={isLocked}
               required
             />
           </div>
@@ -133,24 +169,22 @@ function AddQuestionModal({ bank, onClose, onSubmit }) {
             <select
               id="questionType"
               value={type}
+              disabled={isLocked || saving}
               onChange={(event) => {
                 setType(event.target.value)
                 setOptions('')
                 setError('')
               }}
             >
-              <option value="Email">Email</option>
-              <option value="Paragraph">Paragraph</option>
-              <option value="Linear scale">Linear scale</option>
-              <option value="Multiple choice">Multiple choice</option>
-              <option value="Dropdown">Dropdown</option>
-              <option value="Multiple-choice grid">
-                Multiple-choice grid
-              </option>
+              {SUPPORTED_QUESTION_TYPES.map((supportedType) => (
+                <option key={supportedType} value={supportedType}>
+                  {supportedType}
+                </option>
+              ))}
             </select>
           </div>
 
-          {type !== 'Paragraph' && type !== 'Email' ? (
+          {OPTION_REQUIRED_TYPES.has(type) ? (
             <div className="qb-form-group">
               <label htmlFor="questionOptions">Options</label>
 
@@ -160,6 +194,8 @@ function AddQuestionModal({ bank, onClose, onSubmit }) {
                 placeholder="Option 1, Option 2, Option 3"
                 value={options}
                 onChange={(event) => setOptions(event.target.value)}
+                disabled={isLocked || saving}
+                readOnly={isLocked}
               />
 
               <small>Enter options separated by commas.</small>
@@ -176,6 +212,8 @@ function AddQuestionModal({ bank, onClose, onSubmit }) {
                 min="1"
                 value={rowCount}
                 onChange={(event) => setRowCount(event.target.value)}
+                disabled={isLocked || saving}
+                readOnly={isLocked}
               />
             </div>
           ) : null}
@@ -193,16 +231,22 @@ function AddQuestionModal({ bank, onClose, onSubmit }) {
               onClick={onClose}
               disabled={saving}
             >
-              Cancel
+              {isLocked ? 'Close' : 'Cancel'}
             </button>
 
-            <button
-              type="submit"
-              className="qb-btn qb-btn-primary"
-              disabled={saving}
-            >
-              {saving ? 'Saving...' : 'Save Question'}
-            </button>
+            {!isLocked ? (
+              <button
+                type="submit"
+                className="qb-btn qb-btn-primary"
+                disabled={saving}
+              >
+                {saving
+                  ? 'Saving...'
+                  : isEditMode
+                    ? 'Save Changes'
+                    : 'Save Question'}
+              </button>
+            ) : null}
           </div>
         </form>
       </div>

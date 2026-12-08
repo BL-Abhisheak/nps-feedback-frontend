@@ -1,5 +1,4 @@
-import { Link, useNavigate } from 'react-router-dom'
-import { useAuth } from '../../hooks/useAuth'
+import { Link } from 'react-router-dom'
 import { BrandLogo } from '../common/BrandLogo'
 import { NavIcon } from '../common/NavIcon'
 import './Header.css'
@@ -8,14 +7,6 @@ import './Header.css'
  * Persistent top application header fixed across all authenticated pages.
  */
 export function Header({ isSidebarOpen, onToggleSidebar, onNavigateHome }) {
-  const navigate = useNavigate()
-  const { currentUser, signOut } = useAuth()
-
-  const handleSignOut = () => {
-    signOut()
-    navigate('/signin', { replace: true })
-  }
-
   return (
     <header className="app-header">
       <div className="app-header-left">
@@ -37,24 +28,6 @@ export function Header({ isSidebarOpen, onToggleSidebar, onNavigateHome }) {
         >
           <BrandLogo compact />
         </Link>
-      </div>
-
-      <div className="app-header-right">
-        {currentUser ? (
-          <div className="app-header-user">
-            <span className="app-header-user-name">{currentUser.name}</span>
-            <span className="app-header-user-role">{currentUser.roleLabel}</span>
-          </div>
-        ) : null}
-
-        <button
-          type="button"
-          className="app-header-signout"
-          onClick={handleSignOut}
-        >
-          <NavIcon name="signout" />
-          <span>Sign out</span>
-        </button>
       </div>
     </header>
   )

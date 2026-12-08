@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 
-function NewBankModal({ onClose, onSubmit }) {
-  const [bankName, setBankName] = useState('')
-  const [semester, setSemester] = useState('Sem 1')
+function NewBankModal({ bank = null, onClose, onSubmit }) {
+  const isEditMode = Boolean(bank)
+  const [bankName, setBankName] = useState(bank?.name ?? '')
+  const [semester, setSemester] = useState(bank?.semester ?? 'Sem 1')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
 
@@ -33,7 +34,12 @@ function NewBankModal({ onClose, onSubmit }) {
         semester,
       })
     } catch (err) {
-      setError(err.message || 'Failed to create question bank.')
+      setError(
+        err.message ||
+          (isEditMode
+            ? 'Failed to update question bank.'
+            : 'Failed to create question bank.'),
+      )
     } finally {
       setSaving(false)
     }
@@ -44,11 +50,13 @@ function NewBankModal({ onClose, onSubmit }) {
       className="qb-modal-overlay"
       role="dialog"
       aria-modal="true"
-      aria-labelledby="new-bank-modal-title"
+      aria-labelledby="bank-modal-title"
     >
       <div className="qb-modal">
         <div className="qb-modal-header">
-          <h2 id="new-bank-modal-title">Create New Bank</h2>
+          <h2 id="bank-modal-title">
+            {isEditMode ? 'Edit Question Bank' : 'Create New Bank'}
+          </h2>
 
           <button
             type="button"
@@ -62,7 +70,9 @@ function NewBankModal({ onClose, onSubmit }) {
         </div>
 
         <p className="qb-modal-subtitle">
-          Create a common feedback question bank for a semester.
+          {isEditMode
+            ? 'Update the name or semester for this common question bank.'
+            : 'Create a common feedback question bank for a semester.'}
         </p>
 
         <form onSubmit={handleSubmit}>
@@ -120,7 +130,13 @@ function NewBankModal({ onClose, onSubmit }) {
               className="qb-btn qb-btn-primary"
               disabled={saving}
             >
-              {saving ? 'Creating...' : 'Create Bank'}
+              {saving
+                ? isEditMode
+                  ? 'Saving...'
+                  : 'Creating...'
+                : isEditMode
+                  ? 'Save Changes'
+                  : 'Create Bank'}
             </button>
           </div>
         </form>

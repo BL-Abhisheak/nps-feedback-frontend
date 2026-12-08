@@ -56,6 +56,64 @@ const ICON_PATHS = {
       <path d="M21 12H9" />
     </>
   ),
+  edit: (
+    <>
+      <path d="M12 20H21" />
+      <path d="M16.5 3.5A2.12 2.12 0 0 1 19.5 6.5L7 19L3 20L4 16L16.5 3.5Z" />
+    </>
+  ),
+  lock: (
+    <>
+      <rect x="5" y="11" width="14" height="10" rx="2" />
+      <path d="M8 11V7A4 4 0 0 1 16 7V11" />
+    </>
+  ),
+  archive: (
+    <>
+      <rect x="3" y="4" width="18" height="4" rx="1" />
+      <path d="M5 8V19A2 2 0 0 0 7 21H17A2 2 0 0 0 19 19V8" />
+      <path d="M10 12H14" />
+    </>
+  ),
+  restore: (
+    <>
+      <path d="M3 12A9 9 0 1 0 6 5.3L3 8" />
+      <path d="M3 3V8H8" />
+    </>
+  ),
+  trash: (
+    <>
+      <path d="M3 6H21" />
+      <path d="M8 6V4A1 1 0 0 1 9 3H15A1 1 0 0 1 16 4V6" />
+      <path d="M19 6L18 19A2 2 0 0 1 16 21H8A2 2 0 0 1 6 19L5 6" />
+    </>
+  ),
+  search: (
+    <>
+      <circle cx="11" cy="11" r="7" />
+      <path d="M21 21L16.65 16.65" />
+    </>
+  ),
+  upload: (
+    <>
+      <path d="M21 15V19A2 2 0 0 1 19 21H5A2 2 0 0 1 3 19V15" />
+      <path d="M17 8L12 3L7 8" />
+      <path d="M12 3V15" />
+    </>
+  ),
+  download: (
+    <>
+      <path d="M21 15V19A2 2 0 0 1 19 21H5A2 2 0 0 1 3 19V15" />
+      <path d="M7 10L12 15L17 10" />
+      <path d="M12 15V3" />
+    </>
+  ),
+  eye: (
+    <>
+      <path d="M2 12S5.5 5 12 5S22 12 22 12S18.5 19 12 19S2 12 2 12Z" />
+      <circle cx="12" cy="12" r="3" />
+    </>
+  ),
 }
 
 /**

@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router-dom'
+import { NavLink, useNavigate } from 'react-router-dom'
 import { ADMIN_NAV_GROUPS } from '../../config/navigation'
 import { useAuth } from '../../hooks/useAuth'
 import { NavIcon } from '../common/NavIcon'
@@ -8,7 +8,16 @@ import './Sidebar.css'
  * Persistent left navigation sidebar fixed below the application header.
  */
 export function Sidebar({ isOpen, onClose }) {
-  const { currentUser } = useAuth()
+  const navigate = useNavigate()
+  const { currentUser, isAuthenticated, signOut } = useAuth()
+
+  const handleAuthAction = () => {
+    onClose?.()
+    if (isAuthenticated) {
+      signOut()
+    }
+    navigate('/signin', { replace: true })
+  }
 
   return (
     <aside
@@ -43,14 +52,23 @@ export function Sidebar({ isOpen, onClose }) {
         ))}
       </nav>
 
-      {currentUser ? (
-        <div className="app-sidebar-footer">
+      <div className="app-sidebar-footer">
+        {currentUser ? (
           <div className="app-sidebar-user">
             <span className="app-sidebar-user-name">{currentUser.name}</span>
             <span className="app-sidebar-user-role">{currentUser.roleLabel}</span>
           </div>
-        </div>
-      ) : null}
+        ) : null}
+
+        <button
+          type="button"
+          className="app-sidebar-auth-button"
+          onClick={handleAuthAction}
+        >
+          <NavIcon name="signout" />
+          <span>{isAuthenticated ? 'Sign out' : 'Sign in'}</span>
+        </button>
+      </div>
     </aside>
   )
 }
