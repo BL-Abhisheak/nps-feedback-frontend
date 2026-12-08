@@ -1,8 +1,7 @@
-<<<<<<< HEAD
 
 import Sidebar from './components/Sidebar'
 import QuestionBanksPage from './pages/question-banks/QuestionBanksPage'
-import './App.css'
+
 
 function App() {
   return (
@@ -13,19 +12,6 @@ function App() {
         <QuestionBanksPage />
       </div>
     </div>
-=======
-import { BrowserRouter } from 'react-router-dom'
-import { AuthProvider } from './context/AuthProvider'
-import { AppRoutes } from './routes/AppRoutes'
-
-function App() {
-  return (
-    <BrowserRouter>
-      <AuthProvider>
-        <AppRoutes />
-      </AuthProvider>
-    </BrowserRouter>
->>>>>>> dev
   )
 }
 
