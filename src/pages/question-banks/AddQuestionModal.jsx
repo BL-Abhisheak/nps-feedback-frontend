@@ -15,9 +15,14 @@ function AddQuestionModal({ bank, question: initialQuestion = null, onClose, onS
   const [options, setOptions] = useState(
     initialQuestion?.options?.length ? initialQuestion.options.join(', ') : '',
   )
-  const [rowCount, setRowCount] = useState(
-    initialQuestion?.rowCount ? String(initialQuestion.rowCount) : '1',
+  const [gridRows, setGridRows] = useState(
+    initialQuestion?.gridRows?.join(', ') ?? '',
   )
+  const [min, setMin] = useState(String(initialQuestion?.min ?? 0))
+  const [max, setMax] = useState(String(initialQuestion?.max ?? 10))
+  const [minLabel, setMinLabel] = useState(initialQuestion?.minLabel ?? '')
+  const [maxLabel, setMaxLabel] = useState(initialQuestion?.maxLabel ?? '')
+  const [nps, setNps] = useState(Boolean(initialQuestion?.nps))
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
 
@@ -43,23 +48,52 @@ function AddQuestionModal({ bank, question: initialQuestion = null, onClose, onS
       return
     }
 
-    const requiresOptions = OPTION_REQUIRED_TYPES.has(type)
-    const parsedOptions =
-      options.trim() && requiresOptions
-        ? options
-            .split(',')
-            .map((option) => option.trim())
-            .filter(Boolean)
-        : []
-
-    if (requiresOptions && parsedOptions.length === 0) {
-      setError('Please enter at least one option.')
+    if (!/^[A-Z][A-Z0-9_]{1,49}$/.test(code.trim().toUpperCase())) {
+      setError(
+        'Code must start with a letter and use only letters, numbers or _ (2-50 characters).',
+      )
       return
     }
 
-    if (type === 'Multiple-choice grid' && Number(rowCount) < 1) {
-      setError('Grid must have at least one row.')
+    const splitList = (value) =>
+      value
+        .split(',')
+        .map((item) => item.trim())
+        .filter(Boolean)
+
+    const isScale = type === 'Linear scale'
+    const isGrid = type === 'Multiple-choice grid'
+    const needsOptions = OPTION_REQUIRED_TYPES.has(type) && !isScale
+    const parsedOptions = needsOptions ? splitList(options) : []
+    const parsedRows = isGrid ? splitList(gridRows) : []
+
+    if (needsOptions && parsedOptions.length < 2) {
+      setError(`Please enter at least two ${isGrid ? 'columns' : 'options'}.`)
       return
+    }
+
+    if (isGrid && parsedRows.length === 0) {
+      setError('Please enter at least one grid row.')
+      return
+    }
+
+    if (isScale) {
+      const low = Number(min)
+      const high = Number(max)
+      if (
+        !Number.isInteger(low) ||
+        !Number.isInteger(high) ||
+        low < 0 ||
+        high > 10 ||
+        low >= high
+      ) {
+        setError('Scale must satisfy 0 <= min < max <= 10.')
+        return
+      }
+      if (!nps && (!minLabel.trim() || !maxLabel.trim())) {
+        setError('Both scale labels are required.')
+        return
+      }
     }
 
     const questionData = {
@@ -68,7 +102,11 @@ function AddQuestionModal({ bank, question: initialQuestion = null, onClose, onS
       question: questionText.trim(),
       type,
       options: parsedOptions,
-      rowCount: type === 'Multiple-choice grid' ? Number(rowCount) : 0,
+      gridRows: parsedRows,
+      rowCount: parsedRows.length,
+      ...(isScale
+        ? { min: Number(min), max: Number(max), minLabel, maxLabel, nps }
+        : {}),
     }
 
     try {
@@ -184,10 +222,90 @@ function AddQuestionModal({ bank, question: initialQuestion = null, onClose, onS
             </select>
           </div>
 
-          {OPTION_REQUIRED_TYPES.has(type) ? (
-            <div className="qb-form-group">
-              <label htmlFor="questionOptions">Options</label>
+          {type === 'Linear scale' ? (
+            <>
+              <div className="qb-form-group">
+                <label htmlFor="scaleMin">Minimum</label>
+                <input
+                  id="scaleMin"
+                  type="number"
+                  min="0"
+                  max="10"
+                  value={min}
+                  onChange={(event) => setMin(event.target.value)}
+                  disabled={isLocked || saving}
+                />
+              </div>
+              <div className="qb-form-group">
+                <label htmlFor="scaleMax">Maximum</label>
+                <input
+                  id="scaleMax"
+                  type="number"
+                  min="0"
+                  max="10"
+                  value={max}
+                  onChange={(event) => setMax(event.target.value)}
+                  disabled={isLocked || saving}
+                />
+              </div>
+              <div className="qb-form-group">
+                <label htmlFor="minLabel">Low-end label</label>
+                <input
+                  id="minLabel"
+                  type="text"
+                  maxLength={100}
+                  value={minLabel}
+                  onChange={(event) => setMinLabel(event.target.value)}
+                  disabled={isLocked || saving}
+                />
+              </div>
+              <div className="qb-form-group">
+                <label htmlFor="maxLabel">High-end label</label>
+                <input
+                  id="maxLabel"
+                  type="text"
+                  maxLength={100}
+                  value={maxLabel}
+                  onChange={(event) => setMaxLabel(event.target.value)}
+                  disabled={isLocked || saving}
+                />
+              </div>
+              <div className="qb-form-group">
+                <label>
+                  <input
+                    type="checkbox"
+                    style={{ width: 'auto', height: 'auto' }}
+                    checked={nps}
+                    onChange={(event) => setNps(event.target.checked)}
+                    disabled={isLocked || saving}
+                  />{' '}
+                  This is the NPS question
+                </label>
+                <small>For NPS, empty labels get default text.</small>
+              </div>
+            </>
+          ) : null}
 
+          {type === 'Multiple-choice grid' ? (
+            <div className="qb-form-group">
+              <label htmlFor="gridRows">Grid Rows</label>
+              <input
+                id="gridRows"
+                type="text"
+                placeholder="Row 1, Row 2"
+                value={gridRows}
+                onChange={(event) => setGridRows(event.target.value)}
+                disabled={isLocked || saving}
+              />
+              <small>Enter row names separated by commas.</small>
+            </div>
+          ) : null}
+
+          {OPTION_REQUIRED_TYPES.has(type) && type !== 'Linear scale' ? (
+            <div className="qb-form-group">
+              <label htmlFor="questionOptions">
+                {type === 'Multiple-choice grid' ? 'Grid Columns' : 'Options'}
+              </label>
               <input
                 id="questionOptions"
                 type="text"
@@ -195,26 +313,8 @@ function AddQuestionModal({ bank, question: initialQuestion = null, onClose, onS
                 value={options}
                 onChange={(event) => setOptions(event.target.value)}
                 disabled={isLocked || saving}
-                readOnly={isLocked}
               />
-
-              <small>Enter options separated by commas.</small>
-            </div>
-          ) : null}
-
-          {type === 'Multiple-choice grid' ? (
-            <div className="qb-form-group">
-              <label htmlFor="rowCount">Number of Grid Rows</label>
-
-              <input
-                id="rowCount"
-                type="number"
-                min="1"
-                value={rowCount}
-                onChange={(event) => setRowCount(event.target.value)}
-                disabled={isLocked || saving}
-                readOnly={isLocked}
-              />
+              <small>Enter at least two, separated by commas.</small>
             </div>
           ) : null}
 
