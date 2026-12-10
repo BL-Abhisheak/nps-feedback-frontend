@@ -46,6 +46,13 @@ export const ADMIN_NAV_GROUPS = [
         to: '/question-banks',
         icon: 'banks',
       },
+      {
+        id: 'users',
+        label: 'Users',
+        to: '/users',
+        icon: 'users',
+        allowedRoles: ['SUPER_ADMIN'],
+      },
     ],
   },
 ]

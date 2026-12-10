@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { PageHeader } from '../../components/common/PageHeader'
+import { usePermissions } from '../../hooks/usePermissions'
 import {
   createSurveyForm,
   fetchQuestionBanksForWizard,
@@ -41,6 +42,7 @@ function findExistingFormForScope(
 export function CreateSurveyFormPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
+  const { isCoeAdmin, userCoeId, canSelectAnyCoe } = usePermissions()
 
   const [scopeOptions, setScopeOptions] = useState({
     coes: [],
@@ -78,7 +80,14 @@ export function CreateSurveyFormPage() {
       .then(([options, { banks: loadedBanks }, { groups }]) => {
         if (cancelled) return
 
-        setScopeOptions(options)
+        const normalizedCoes =
+          isCoeAdmin &&
+          userCoeId &&
+          !options.coes.some((item) => String(item.coeId) === userCoeId)
+            ? [{ coeId: userCoeId, coeName: `CoE #${userCoeId}` }, ...options.coes]
+            : options.coes
+
+        setScopeOptions({ ...options, coes: normalizedCoes })
         setBanks(loadedBanks)
         setExistingGroups(groups)
 
@@ -87,9 +96,16 @@ export function CreateSurveyFormPage() {
         const queryAy = searchParams.get('ay')
         const querySem = searchParams.get('sem')
 
+        const lockedCoe =
+          isCoeAdmin && userCoeId
+            ? normalizedCoes.find((item) => String(item.coeId) === userCoeId)?.coeId ??
+              userCoeId
+            : null
+
         const initialCoe =
-          options.coes.find((item) => item.coeId === queryCoe)?.coeId ??
-          options.coes[0]?.coeId ??
+          lockedCoe ??
+          normalizedCoes.find((item) => item.coeId === queryCoe)?.coeId ??
+          normalizedCoes[0]?.coeId ??
           ''
         const initialLabType =
           options.labTypes.find((item) => item === queryLabType) ??
@@ -132,7 +148,7 @@ export function CreateSurveyFormPage() {
     return () => {
       cancelled = true
     }
-  }, [searchParams])
+  }, [searchParams, isCoeAdmin, userCoeId])
 
   const activeBank = useMemo(
     () => banks.find((bank) => bank.id === activeBankId) ?? banks[0] ?? null,
@@ -160,6 +176,9 @@ export function CreateSurveyFormPage() {
   }, [activeBank, semester])
 
   const handleScopeFieldChange = (field, value) => {
+    if (field === 'coeId' && !canSelectAnyCoe) {
+      return
+    }
     const nextLabType = field === 'labType' ? value : labType
     const nextSemester = field === 'semester' ? value : semester
 
@@ -289,7 +308,12 @@ export function CreateSurveyFormPage() {
                   onChange={(event) =>
                     handleScopeFieldChange('coeId', event.target.value)
                   }
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || !canSelectAnyCoe}
+                  title={
+                    !canSelectAnyCoe
+                      ? 'CoE is locked to your assigned CoE'
+                      : undefined
+                  }
                 >
                   {scopeOptions.coes.map((coe) => (
                     <option key={coe.coeId} value={coe.coeId}>
@@ -297,6 +321,11 @@ export function CreateSurveyFormPage() {
                     </option>
                   ))}
                 </select>
+                {!canSelectAnyCoe ? (
+                  <span style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
+                    Locked to your assigned CoE
+                  </span>
+                ) : null}
               </div>
 
               <div className="create-form-field">

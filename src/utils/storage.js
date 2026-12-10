@@ -1,48 +1,37 @@
 import { STORAGE_KEYS } from '../config/env'
 
-function readStorage(key) {
-  try {
-    return localStorage.getItem(key)
-  } catch {
-    return null
-  }
-}
+let inMemoryAuthToken = null
+let inMemoryUser = null
 
-function writeStorage(key, value) {
+function removeLocalStorageKey(key) {
   try {
-    if (value === null || value === undefined) {
-      localStorage.removeItem(key)
-    } else {
-      localStorage.setItem(key, value)
-    }
+    localStorage.removeItem(key)
   } catch {
-    // Ignore storage write errors in restricted browser contexts.
+    // Ignore storage errors in restricted browser contexts.
   }
 }
 
 export function getAuthToken() {
-  return readStorage(STORAGE_KEYS.AUTH_TOKEN)
+  return inMemoryAuthToken
 }
 
 export function setAuthToken(token) {
-  writeStorage(STORAGE_KEYS.AUTH_TOKEN, token)
+  inMemoryAuthToken = token || null
+  removeLocalStorageKey(STORAGE_KEYS.AUTH_TOKEN)
 }
 
 export function getStoredUser() {
-  const raw = readStorage(STORAGE_KEYS.AUTH_USER)
-  if (!raw) return null
-  try {
-    return JSON.parse(raw)
-  } catch {
-    return null
-  }
+  return inMemoryUser
 }
 
 export function setStoredUser(user) {
-  writeStorage(STORAGE_KEYS.AUTH_USER, user ? JSON.stringify(user) : null)
+  inMemoryUser = user || null
+  removeLocalStorageKey(STORAGE_KEYS.AUTH_USER)
 }
 
 export function clearAuthStorage() {
-  writeStorage(STORAGE_KEYS.AUTH_TOKEN, null)
-  writeStorage(STORAGE_KEYS.AUTH_USER, null)
+  inMemoryAuthToken = null
+  inMemoryUser = null
+  removeLocalStorageKey(STORAGE_KEYS.AUTH_TOKEN)
+  removeLocalStorageKey(STORAGE_KEYS.AUTH_USER)
 }

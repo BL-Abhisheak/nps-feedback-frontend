@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { NavIcon } from '../../components/common/NavIcon'
 import { PageHeader } from '../../components/common/PageHeader'
+import { usePermissions } from '../../hooks/usePermissions'
 import {
   questionBankService,
   SUPPORTED_QUESTION_TYPES,
@@ -33,6 +34,7 @@ function formatQuestionOptions(question) {
 }
 
 function QuestionBanksPage() {
+  const { isCoeAdmin } = usePermissions()
   const [banks, setBanks] = useState([])
   const [selectedBankId, setSelectedBankId] = useState(null)
 
@@ -422,7 +424,16 @@ function QuestionBanksPage() {
                 <button
                   className="qb-btn qb-btn-secondary"
                   type="button"
-                  disabled={!selectedBank || loadingQuestions}
+                  disabled={
+                    !selectedBank ||
+                    loadingQuestions ||
+                    (isCoeAdmin && !selectedBank.coeId)
+                  }
+                  title={
+                    isCoeAdmin && selectedBank && !selectedBank.coeId
+                      ? 'Shared question banks are read-only for CoE Admins'
+                      : undefined
+                  }
                   onClick={() => {
                     setError('')
                     setStatusMessage('')
@@ -436,7 +447,16 @@ function QuestionBanksPage() {
                 <button
                   className="qb-btn qb-btn-primary"
                   type="button"
-                  disabled={!selectedBank || loadingQuestions}
+                  disabled={
+                    !selectedBank ||
+                    loadingQuestions ||
+                    (isCoeAdmin && !selectedBank.coeId)
+                  }
+                  title={
+                    isCoeAdmin && selectedBank && !selectedBank.coeId
+                      ? 'Shared question banks are read-only for CoE Admins'
+                      : undefined
+                  }
                   onClick={() => {
                     setError('')
                     setStatusMessage('')

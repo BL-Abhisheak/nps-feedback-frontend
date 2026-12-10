@@ -1,6 +1,7 @@
 import { NavLink, useNavigate } from 'react-router-dom'
 import { ADMIN_NAV_GROUPS } from '../../config/navigation'
 import { useAuth } from '../../hooks/useAuth'
+import { usePermissions } from '../../hooks/usePermissions'
 import { NavIcon } from '../common/NavIcon'
 import './Sidebar.css'
 
@@ -10,14 +11,20 @@ import './Sidebar.css'
 export function Sidebar({ isOpen, onClose }) {
   const navigate = useNavigate()
   const { currentUser, isAuthenticated, signOut } = useAuth()
+  const { hasRole, isCoeAdmin, userCoeId } = usePermissions()
 
-  const handleAuthAction = () => {
+  const handleAuthAction = async () => {
     onClose?.()
     if (isAuthenticated) {
-      signOut()
+      await signOut()
     }
     navigate('/signin', { replace: true })
   }
+
+  const visibleGroups = ADMIN_NAV_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => hasRole(item.allowedRoles)),
+  })).filter((group) => group.items.length > 0)
 
   return (
     <aside
@@ -26,7 +33,7 @@ export function Sidebar({ isOpen, onClose }) {
       aria-label="Sidebar navigation"
     >
       <nav className="app-sidebar-nav" aria-label="Main navigation">
-        {ADMIN_NAV_GROUPS.map((group) => (
+        {visibleGroups.map((group) => (
           <div key={group.id} className="app-sidebar-group">
             <div className="app-sidebar-heading">{group.label}</div>
             <ul className="app-sidebar-list">
@@ -56,7 +63,10 @@ export function Sidebar({ isOpen, onClose }) {
         {currentUser ? (
           <div className="app-sidebar-user">
             <span className="app-sidebar-user-name">{currentUser.name}</span>
-            <span className="app-sidebar-user-role">{currentUser.roleLabel}</span>
+            <span className="app-sidebar-user-role">
+              {currentUser.roleLabel}
+              {isCoeAdmin && userCoeId ? ` · CoE #${userCoeId}` : ''}
+            </span>
           </div>
         ) : null}
 

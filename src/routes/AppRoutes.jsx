@@ -2,32 +2,68 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { ADMIN_SECTION_PLACEHOLDERS } from '../config/navigation'
 import { useAuth } from '../hooks/useAuth'
 import { MainLayout } from '../layouts/MainLayout'
+import { ForgotPasswordPage } from '../pages/auth/ForgotPasswordPage'
+import { ResetPasswordPage } from '../pages/auth/ResetPasswordPage'
 import { SignInPage } from '../pages/auth/SignInPage'
 import { SectionPlaceholderPage } from '../pages/common/SectionPlaceholderPage'
 import { DashboardPage } from '../pages/dashboard/DashboardPage'
 import { CreateSurveyFormPage } from '../pages/forms/CreateSurveyFormPage'
 import { SurveyFormsPage } from '../pages/forms/SurveyFormsPage'
 import QuestionBanksPage from '../pages/question-banks/QuestionBanksPage'
+import { UsersPage } from '../pages/users/UsersPage'
+import { ROLES } from '../utils/permissions'
 import { ProtectedRoute } from './ProtectedRoute'
 
 /**
  * Application route table using nested routes and MainLayout Outlet.
  */
 export function AppRoutes() {
-  const { isAuthenticated } = useAuth()
+  const { isAuthenticated, isInitializing } = useAuth()
+
+  const sessionLoader = (
+    <div
+      role="status"
+      aria-live="polite"
+      style={{
+        minHeight: '100svh',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        color: 'var(--color-text-secondary)',
+        fontSize: '14px',
+      }}
+    >
+      Restoring session...
+    </div>
+  )
 
   return (
     <Routes>
       <Route
         path="/signin"
         element={
-          isAuthenticated ? (
-            <Navigate to="/question-banks" replace />
+          isInitializing ? (
+            sessionLoader
+          ) : isAuthenticated ? (
+            <Navigate to="/" replace />
           ) : (
             <SignInPage />
           )
         }
       />
+      <Route
+        path="/forgot-password"
+        element={
+          isInitializing ? (
+            sessionLoader
+          ) : isAuthenticated ? (
+            <Navigate to="/" replace />
+          ) : (
+            <ForgotPasswordPage />
+          )
+        }
+      />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
 
       <Route element={<ProtectedRoute />}>
         <Route element={<MainLayout />}>
@@ -39,6 +75,9 @@ export function AppRoutes() {
             path="/question-bank"
             element={<Navigate to="/question-banks" replace />}
           />
+          <Route element={<ProtectedRoute allowedRoles={[ROLES.SUPER_ADMIN]} />}>
+            <Route path="/users" element={<UsersPage />} />
+          </Route>
           {ADMIN_SECTION_PLACEHOLDERS.map((section) => (
             <Route
               key={section.id}
