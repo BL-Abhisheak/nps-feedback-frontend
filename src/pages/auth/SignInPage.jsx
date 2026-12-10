@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { BrandLogo } from '../../components/common/BrandLogo'
 import { AuthLayout } from '../../components/layout/AuthLayout'
 import { useAuth } from '../../hooks/useAuth'
@@ -164,9 +164,14 @@ export function SignInPage() {
         </div>
 
         <div className="form-field">
-          <label className="field-label" htmlFor="signin-password">
-            Password
-          </label>
+          <div className="field-label-row">
+            <label className="field-label" htmlFor="signin-password">
+              Password
+            </label>
+            <Link to="/forgot-password" className="auth-inline-link">
+              Forgot password?
+            </Link>
+          </div>
           <div className="password-input-wrap">
             <input
               id="signin-password"

@@ -427,7 +427,16 @@ function QuestionBanksPage() {
                 <button
                   className="qb-btn qb-btn-secondary"
                   type="button"
-                  disabled={!selectedBank || loadingQuestions}
+                  disabled={
+                    !selectedBank ||
+                    loadingQuestions ||
+                    (isCoeAdmin && !selectedBank.coeId)
+                  }
+                  title={
+                    isCoeAdmin && selectedBank && !selectedBank.coeId
+                      ? 'Shared question banks are read-only for CoE Admins'
+                      : undefined
+                  }
                   onClick={() => {
                     setError('')
                     setStatusMessage('')
@@ -441,7 +450,16 @@ function QuestionBanksPage() {
                 <button
                   className="qb-btn qb-btn-primary"
                   type="button"
-                  disabled={!selectedBank || loadingQuestions}
+                  disabled={
+                    !selectedBank ||
+                    loadingQuestions ||
+                    (isCoeAdmin && !selectedBank.coeId)
+                  }
+                  title={
+                    isCoeAdmin && selectedBank && !selectedBank.coeId
+                      ? 'Shared question banks are read-only for CoE Admins'
+                      : undefined
+                  }
                   onClick={() => {
                     setError('')
                     setStatusMessage('')

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { PageHeader } from '../../components/common/PageHeader'
+import { usePermissions } from '../../hooks/usePermissions'
 import { fetchSurveyFormScopes } from '../../services/surveyFormService'
 import './SurveyFormsPage.css'
 
@@ -47,6 +48,7 @@ function getFormStatusInfo(form) {
  */
 export function SurveyFormsPage() {
   const navigate = useNavigate()
+  const { isCoeAdmin, userCoeId, canAssignForms } = usePermissions()
   const [groups, setGroups] = useState([])
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
@@ -75,13 +77,18 @@ export function SurveyFormsPage() {
 
   const openCreateForScope = (scope) => {
     const query = new URLSearchParams({
-      coe: scope.coeId,
+      coe: isCoeAdmin && userCoeId ? userCoeId : scope.coeId,
       labType: scope.labType,
       ay: scope.academicYear,
       sem: scope.semester,
     })
     navigate(`/survey-forms/create?${query.toString()}`)
   }
+
+  const visibleGroups =
+    isCoeAdmin && userCoeId
+      ? groups.filter((group) => String(group.coeId) === userCoeId)
+      : groups
 
   return (
     <>
@@ -98,6 +105,25 @@ export function SurveyFormsPage() {
         }
       />
 
+      {isCoeAdmin ? (
+        <div
+          role="note"
+          style={{
+            marginBottom: '16px',
+            padding: '10px 14px',
+            borderRadius: '8px',
+            backgroundColor: '#eff6ff',
+            border: '1px solid #bfdbfe',
+            color: '#1e3a8a',
+            fontSize: '13px',
+          }}
+        >
+          CoE Admin view: scoped to your CoE
+          {userCoeId ? ` (#${userCoeId})` : ''}. You can view forms, but only a
+          Super Admin can assign forms to labs.
+        </div>
+      ) : null}
+
       {isLoading ? (
         <section className="survey-state-card" aria-busy="true">
           <p className="survey-state-text">Loading survey forms by CoE...</p>
@@ -113,7 +139,7 @@ export function SurveyFormsPage() {
             Retry
           </button>
         </section>
-      ) : groups.length === 0 ? (
+      ) : visibleGroups.length === 0 ? (
         <section className="survey-state-card">
           <p className="survey-state-text">
             No survey forms created yet. Click <strong>Create survey form</strong>{' '}
@@ -128,7 +154,7 @@ export function SurveyFormsPage() {
         </section>
       ) : (
         <div className="survey-coe-list">
-          {groups.map((group) => (
+          {visibleGroups.map((group) => (
             <section
               key={group.coeId}
               className="survey-coe-card"
@@ -255,6 +281,16 @@ export function SurveyFormsPage() {
                                 }
                               >
                                 Create form
+                              </button>
+                            ) : !canAssignForms ? (
+                              <button
+                                type="button"
+                                className="survey-create-row-button"
+                                disabled
+                                title="Only Super Admins can assign forms to labs"
+                                style={{ opacity: 0.55, cursor: 'not-allowed' }}
+                              >
+                                Assign (Super Admin)
                               </button>
                             ) : null}
                           </td>
