@@ -1,18 +1,25 @@
 import { apiRequest } from './apiClient'
 
 /**
- * Authenticates a user against the backend login endpoint.
+ * Authenticates an admin user against POST /auth/login.
  */
 export async function loginWithEmail({ email, password }) {
-  try {
-    return await apiRequest('/auth/login', {
-      method: 'POST',
-      body: { email, password },
-    })
-  } catch (error) {
-    if (error instanceof Error && error.message === 'Request failed.') {
-      throw new Error('Invalid email or password.')
-    }
-    throw error
-  }
+  return apiRequest('/auth/login', {
+    method: 'POST',
+    skipAuth: true,
+    body: {
+      email: email.trim(),
+      password,
+    },
+  })
+}
+
+/**
+ * Revokes the current HttpOnly refresh token via POST /auth/logout.
+ */
+export async function logoutAdmin() {
+  return apiRequest('/auth/logout', {
+    method: 'POST',
+    skipAuth: true,
+  })
 }
