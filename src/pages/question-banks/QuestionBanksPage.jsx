@@ -11,6 +11,7 @@ import ConfirmDialog from './ConfirmDialog'
 import ImportQuestionsModal from './ImportQuestionsModal'
 import NewBankModal from './NewBankModal'
 import './QuestionBanksPage.css'
+import { usePermissions } from '../../hooks/usePermissions'
 
 const LOCKED_TOOLTIP =
   'This question is currently used in one or more feedback forms and cannot be modified.'
@@ -34,6 +35,7 @@ function formatQuestionOptions(question) {
 }
 
 function QuestionBanksPage() {
+  const {isCoeAdmin } = usePermissions()
   const { currentUser } = useAuth()
   const [banks, setBanks] = useState([])
   const [selectedBankId, setSelectedBankId] = useState(null)
