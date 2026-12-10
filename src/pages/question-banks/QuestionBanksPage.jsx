@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { NavIcon } from '../../components/common/NavIcon'
 import { PageHeader } from '../../components/common/PageHeader'
-import { usePermissions } from '../../hooks/usePermissions'
+import { useAuth } from '../../hooks/useAuth'
 import {
   questionBankService,
   SUPPORTED_QUESTION_TYPES,
@@ -11,6 +11,7 @@ import ConfirmDialog from './ConfirmDialog'
 import ImportQuestionsModal from './ImportQuestionsModal'
 import NewBankModal from './NewBankModal'
 import './QuestionBanksPage.css'
+import { usePermissions } from '../../hooks/usePermissions'
 
 const LOCKED_TOOLTIP =
   'This question is currently used in one or more feedback forms and cannot be modified.'
@@ -34,7 +35,8 @@ function formatQuestionOptions(question) {
 }
 
 function QuestionBanksPage() {
-  const { isCoeAdmin } = usePermissions()
+  const {isCoeAdmin } = usePermissions()
+  const { currentUser } = useAuth()
   const [banks, setBanks] = useState([])
   const [selectedBankId, setSelectedBankId] = useState(null)
 
@@ -187,7 +189,10 @@ function QuestionBanksPage() {
       await refreshBanks(updated.id)
       setStatusMessage(`Updated question bank "${updated.name}".`)
     } else {
-      const created = await questionBankService.createBank(bankData)
+      const created = await questionBankService.createBank({
+        ...bankData,
+        coeId: currentUser?.role === 'COE_ADMIN' ? currentUser.coeId : null,
+      })
       await refreshBanks(created.id)
       setViewMode('active')
       setStatusMessage(`Created question bank "${created.name}".`)
