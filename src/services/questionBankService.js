@@ -1,9 +1,10 @@
-import { fetchBanks, postBank } from "./bankApi";
+import { fetchBanks, patchBank, postBank } from "./bankApi";
 import {
   fetchQuestions,
   patchQuestion,
   patchQuestionArchived,
   postQuestion,
+  postQuestionImport,
 } from "./questionApi";
 
 export const SUPPORTED_QUESTION_TYPES = [
@@ -29,34 +30,10 @@ const questions = [];
 // Forms referencing bank questions (drives inForms & lock state)
 const forms = [];
 
-function enrichBank(bank) {
-  const bankQuestions = questions.filter((q) => q.bankId === bank.id);
-  return {
-    ...bank,
-    questionCount: bankQuestions.filter((q) => !q.isArchived).length,
-    archivedCount: bankQuestions.filter((q) => Boolean(q.isArchived)).length,
-    surveyCount: forms.filter((form) => form.bankId === bank.id).length,
-  };
-}
-
-function normalizeAndValidateSemester(rawSemester) {
-  const semesterMatch = rawSemester?.trim().match(/^Sem\s+(\d+)$/i);
-  if (!semesterMatch) {
-    throw new Error("Please select a valid semester.");
-  }
-
-  const semesterNumber = Number(semesterMatch[1]);
-  if (semesterNumber < 1 || semesterNumber > 8) {
-    throw new Error("Semester must be between 1 and 8.");
-  }
-
-  return `Sem ${semesterNumber}`;
-}
-
 export const questionBankService = {
   async getBanks() {
     const list = await fetchBanks();
-    // Keeps the still-mocked question functions aware of real bank IDs
+    // Keeps the still-mocked form functions aware of real bank IDs
     banks.splice(0, banks.length, ...list);
     return list;
   },
@@ -86,31 +63,7 @@ export const questionBankService = {
   },
 
   async updateBank(bankId, bankData) {
-    const numericBankId = Number(bankId);
-    const targetBank = banks.find((bank) => bank.id === numericBankId);
-
-    if (!targetBank) {
-      throw new Error("Selected question bank does not exist.");
-    }
-
-    const bankName = bankData.name?.trim();
-    if (!bankName) {
-      throw new Error("Bank name is required.");
-    }
-
-    const semester = normalizeAndValidateSemester(bankData.semester);
-    const duplicateBank = banks.some(
-      (bank) => bank.id !== numericBankId && bank.semester === semester,
-    );
-
-    if (duplicateBank) {
-      throw new Error(`A question bank already exists for ${semester}.`);
-    }
-
-    targetBank.name = bankName;
-    targetBank.semester = semester;
-
-    return enrichBank(targetBank);
+    return patchBank(Number(bankId), bankData);
   },
 
   async addQuestion(questionData) {
@@ -136,48 +89,10 @@ export const questionBankService = {
   },
 
   async bulkImportQuestions(bankId, rows) {
-    const numericBankId = Number(bankId);
-    const bankExists = banks.some((bank) => bank.id === numericBankId);
-
-    if (!bankExists) {
-      throw new Error("Selected question bank does not exist.");
-    }
-
     if (!Array.isArray(rows) || rows.length === 0) {
       throw new Error("No valid questions provided for import.");
     }
-
-    const importedQuestions = [];
-    const failures = [];
-
-    for (const row of rows) {
-      try {
-        const created = await this.addQuestion({
-          bankId: numericBankId,
-          code: row.code,
-          question: row.question,
-          type: row.type,
-          options: row.options,
-          rowCount: row.rowCount,
-        });
-        importedQuestions.push(created);
-      } catch (err) {
-        failures.push({
-          rowNumber: row.rowNumber ?? null,
-          code: row.code ?? "",
-          question: row.question ?? "",
-          reason: err instanceof Error ? err.message : "Failed to import row.",
-        });
-      }
-    }
-
-    return {
-      totalAttempted: rows.length,
-      importedCount: importedQuestions.length,
-      failedCount: failures.length,
-      importedQuestions,
-      failures,
-    };
+    return postQuestionImport(Number(bankId), rows);
   },
 
   async createForm(formData) {

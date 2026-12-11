@@ -213,9 +213,11 @@ function ImportQuestionsModal({ bank, existingQuestions, onClose, onImport }) {
                   <strong>Supported CSV format</strong>
                   <p>
                     Required headers: <code>code</code>, <code>question</code>,{' '}
-                    <code>type</code>. Optional: <code>options</code> (separated
-                    by <code>|</code> or <code>;</code>), <code>rowCount</code>{' '}
-                    (for grids).
+                    <code>type</code>. Add <code>options</code> for choice, scale
+                    and grid types, <code>rows</code> for grids, and{' '}
+                    <code>minLabel</code>, <code>maxLabel</code>, <code>nps</code>{' '}
+                    for linear scales. Separate list items with <code>|</code> or{' '}
+                    <code>;</code>.
                   </p>
                   <p>
                     Supported types:{' '}
