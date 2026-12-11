@@ -119,7 +119,7 @@ export function parseAndValidateQuestionCsv(csvText, existingQuestions = []) {
 
   if (missingHeaders.length > 0) {
     return {
-      headerError: `Missing required CSV header(s): ${missingHeaders.join(', ')}. Expected headers: code, question, type, options, rowCount.`,
+      headerError: `Missing required CSV header(s): ${missingHeaders.join(', ')}. Expected headers: code, question, type, options, rows, minLabel, maxLabel, nps.`,
       rows: [],
       validRows: [],
       invalidRows: [],
@@ -140,10 +140,10 @@ export function parseAndValidateQuestionCsv(csvText, existingQuestions = []) {
     question: normalizedHeaders.indexOf('question'),
     type: normalizedHeaders.indexOf('type'),
     options: normalizedHeaders.indexOf('options'),
-    rowCount:
-      normalizedHeaders.indexOf('rowcount') !== -1
-        ? normalizedHeaders.indexOf('rowcount')
-        : normalizedHeaders.indexOf('row_count'),
+    rows: normalizedHeaders.indexOf('rows'),
+    minLabel: normalizedHeaders.indexOf('minlabel'),
+    maxLabel: normalizedHeaders.indexOf('maxlabel'),
+    nps: normalizedHeaders.indexOf('nps'),
   }
 
   const existingCodes = new Set(
@@ -210,8 +210,12 @@ export function parseAndValidateQuestionCsv(csvText, existingQuestions = []) {
     const rawType = (fields[headerIndex.type] ?? '').trim()
     const rawOptions =
       headerIndex.options !== -1 ? fields[headerIndex.options] ?? '' : ''
-    const rawRowCount =
-      headerIndex.rowCount !== -1 ? fields[headerIndex.rowCount] ?? '' : ''
+    const readColumn = (key) =>
+      headerIndex[key] !== -1 ? (fields[headerIndex[key]] ?? '').trim() : ''
+    const gridRows = parseOptionsValue(readColumn('rows'))
+    const minLabel = readColumn('minLabel')
+    const maxLabel = readColumn('maxLabel')
+    const nps = ['true', 'yes', '1'].includes(readColumn('nps').toLowerCase())
 
     const canonicalType = CANONICAL_TYPE_BY_LOWER.get(rawType.toLowerCase()) ?? ''
     const parsedOptions = parseOptionsValue(rawOptions)
@@ -220,6 +224,10 @@ export function parseAndValidateQuestionCsv(csvText, existingQuestions = []) {
 
     if (!code) {
       errors.push('Question code is required.')
+    } else if (!/^[A-Z][A-Z0-9_]{1,49}$/.test(code)) {
+      errors.push(
+        'Code must start with a letter and use only letters, numbers or _ (2-50 characters).',
+      )
     }
 
     if (!questionText) {
@@ -237,20 +245,30 @@ export function parseAndValidateQuestionCsv(csvText, existingQuestions = []) {
     if (canonicalType && OPTION_REQUIRED_TYPES.has(canonicalType)) {
       if (parsedOptions.length === 0) {
         errors.push(`Options are required for ${canonicalType}.`)
-      } else if (
-        (canonicalType === 'Multiple choice' || canonicalType === 'Linear scale') &&
-        parsedOptions.length < 2
-      ) {
+      } else if (parsedOptions.length < 2) {
         errors.push(`${canonicalType} requires at least 2 options.`)
       }
     }
 
-    let numericRowCount = 0
-    if (canonicalType === 'Multiple-choice grid') {
-      numericRowCount = Number(rawRowCount)
-      if (!rawRowCount || !Number.isInteger(numericRowCount) || numericRowCount < 1) {
-        errors.push('Multiple-choice grid requires a positive integer rowCount.')
+    if (canonicalType === 'Linear scale' && parsedOptions.length >= 2) {
+      const values = parsedOptions.map(Number)
+      const isRange = values.every(
+        (value, i) =>
+          Number.isInteger(value) &&
+          value >= 0 &&
+          value <= 10 &&
+          (i === 0 || value === values[i - 1] + 1),
+      )
+      if (!isRange) {
+        errors.push('Linear scale options must be consecutive numbers from 0 to 10.')
       }
+      if (!nps && (!minLabel || !maxLabel)) {
+        errors.push('Linear scale requires minLabel and maxLabel.')
+      }
+    }
+
+    if (canonicalType === 'Multiple-choice grid' && gridRows.length === 0) {
+      errors.push('Multiple-choice grid requires row names in the rows column.')
     }
 
     if (code) {
@@ -285,7 +303,10 @@ export function parseAndValidateQuestionCsv(csvText, existingQuestions = []) {
         canonicalType && OPTION_REQUIRED_TYPES.has(canonicalType)
           ? parsedOptions
           : [],
-      rowCount: numericRowCount,
+      gridRows: canonicalType === 'Multiple-choice grid' ? gridRows : [],
+      minLabel,
+      maxLabel,
+      nps,
       isValid,
       reason: isValid ? 'Valid' : errors.join(' '),
     })
@@ -300,10 +321,10 @@ export function parseAndValidateQuestionCsv(csvText, existingQuestions = []) {
 }
 
 export const SAMPLE_QUESTIONS_CSV = [
-  'code,question,type,options,rowCount',
-  'Q_SUPPORT,"How responsive was your mentor this week?",Linear scale,1|2|3|4|5,',
-  'Q_DIFFICULTY,"How challenging were this week\'s exercises?",Multiple choice,"Too easy|Just right|Too hard",',
-  'Q_TOOLS,"Which lab setup worked best?",Dropdown,"Local IDE|Cloud VM|Both",',
-  'Q_TOPICS,"Rate module readiness",Multiple-choice grid,Ready|Needs Review,4',
-  'Q_NOTES,"Share any additional suggestions.",Paragraph,,',
+  'code,question,type,options,rows,minLabel,maxLabel,nps',
+  'Q_SUPPORT,"How responsive was your mentor this week?",Linear scale,1|2|3|4|5,,Poor,Excellent,',
+  'Q_DIFFICULTY,"How challenging were this week\'s exercises?",Multiple choice,"Too easy|Just right|Too hard",,,,',
+  'Q_TOOLS,"Which lab setup worked best?",Dropdown,"Local IDE|Cloud VM|Both",,,,',
+  'Q_TOPICS,"Rate module readiness",Multiple-choice grid,Ready|Needs Review,"Java|SQL|Git",,,',
+  'Q_NOTES,"Share any additional suggestions.",Paragraph,,,,,',
 ].join('\n')

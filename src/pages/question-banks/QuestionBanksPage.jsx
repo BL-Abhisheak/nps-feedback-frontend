@@ -35,7 +35,7 @@ function formatQuestionOptions(question) {
 }
 
 function QuestionBanksPage() {
-  const {isCoeAdmin } = usePermissions()
+  const { isCoeAdmin } = usePermissions()
   const { currentUser } = useAuth()
   const [banks, setBanks] = useState([])
   const [selectedBankId, setSelectedBankId] = useState(null)
@@ -64,7 +64,7 @@ function QuestionBanksPage() {
   const [showImportModal, setShowImportModal] = useState(false)
   const [confirmState, setConfirmState] = useState({
     open: false,
-    action: null, // 'archive' | 'restore' | 'delete'
+    action: null, // 'archive' | 'restore'
     question: null,
     loading: false,
     error: '',
@@ -276,9 +276,6 @@ function QuestionBanksPage() {
       } else if (action === 'restore') {
         await questionBankService.restoreQuestion(question.id)
         setStatusMessage(`Restored question "${question.code}" to active bank.`)
-      } else if (action === 'delete') {
-        await questionBankService.deleteQuestion(question.id)
-        setStatusMessage(`Deleted question "${question.code}".`)
       }
 
       await Promise.all([
@@ -329,20 +326,11 @@ function QuestionBanksPage() {
       }
     }
 
-    if (confirmState.action === 'restore') {
-      return {
-        title: 'Restore Question',
-        message: `Restore "${code}" back to the active question bank listing?`,
-        confirmLabel: 'Restore Question',
-        confirmTone: 'primary',
-      }
-    }
-
     return {
-      title: 'Delete Question',
-      message: `Permanently delete unused question "${code}"? This action cannot be undone.`,
-      confirmLabel: 'Delete Permanently',
-      confirmTone: 'danger',
+      title: 'Restore Question',
+      message: `Restore "${code}" back to the active question bank listing?`,
+      confirmLabel: 'Restore Question',
+      confirmTone: 'primary',
     }
   }, [confirmState])
 
@@ -747,14 +735,14 @@ function QuestionBanksPage() {
 
                                   <button
                                     type="button"
-                                    className="qb-icon-btn qb-icon-btn--danger"
-                                    title="Delete unused question"
-                                    aria-label={`Delete ${question.code}`}
+                                    className="qb-icon-btn qb-icon-btn--archive"
+                                    title="Archive question"
+                                    aria-label={`Archive ${question.code}`}
                                     onClick={() =>
-                                      openConfirmDialog('delete', question)
+                                      openConfirmDialog('archive', question)
                                     }
                                   >
-                                    <NavIcon name="trash" />
+                                    <NavIcon name="archive" />
                                   </button>
                                 </>
                               )}
