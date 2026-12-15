@@ -40,7 +40,7 @@ export function ProtectedRoute({ allowedRoles, children }) {
         <p className="survey-state-text" style={{ margin: '0 0 16px' }}>
           You do not have permission to view this page.
         </p>
-        <Link to="/" className="survey-retry-button">
+        <Link to="/dashboard" className="survey-retry-button">
           Back to Dashboard
         </Link>
       </section>

@@ -32,8 +32,8 @@
   --header-height: 60px;
   --sidebar-width: 236px;
 
+  --z-backdrop: 25;
   --z-sidebar: 30;
-  --z-backdrop: 35;
   --z-header: 40;
   --z-modal: 1000;
 

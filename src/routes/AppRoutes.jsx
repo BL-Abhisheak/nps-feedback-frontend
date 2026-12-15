@@ -45,7 +45,7 @@ export function AppRoutes() {
           isInitializing ? (
             sessionLoader
           ) : isAuthenticated ? (
-            <Navigate to="/" replace />
+            <Navigate to="/dashboard" replace />
           ) : (
             <SignInPage />
           )
@@ -57,7 +57,7 @@ export function AppRoutes() {
           isInitializing ? (
             sessionLoader
           ) : isAuthenticated ? (
-            <Navigate to="/" replace />
+            <Navigate to="/dashboard" replace />
           ) : (
             <ForgotPasswordPage />
           )
@@ -67,7 +67,8 @@ export function AppRoutes() {
 
       <Route element={<ProtectedRoute />}>
         <Route element={<MainLayout />}>
-          <Route index element={<DashboardPage />} />
+          <Route index element={<Navigate to="/dashboard" replace />} />
+          <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/survey-forms" element={<SurveyFormsPage />} />
           <Route path="/survey-forms/create" element={<CreateSurveyFormPage />} />
           <Route path="/question-banks" element={<QuestionBanksPage />} />
@@ -90,7 +91,7 @@ export function AppRoutes() {
 
       <Route
         path="*"
-        element={<Navigate to={isAuthenticated ? '/' : '/signin'} replace />}
+        element={<Navigate to={isAuthenticated ? '/dashboard' : '/signin'} replace />}
       />
     </Routes>
   )

@@ -6,7 +6,7 @@ export const ADMIN_NAV_GROUPS = [
       {
         id: 'dashboard',
         label: 'Dashboard',
-        to: '/',
+        to: '/dashboard',
         end: true,
         icon: 'dashboard',
       },

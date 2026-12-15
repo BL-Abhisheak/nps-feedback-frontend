@@ -8,6 +8,8 @@ import {
 } from '../services/authService'
 import {
   clearAuthStorage,
+  hasActiveSession,
+  setActiveSession,
   setAuthToken,
   setStoredUser,
 } from '../utils/storage'
@@ -54,7 +56,9 @@ async function restoreSessionOnce() {
  */
 export function AuthProvider({ children }) {
   const [currentUser, setCurrentUser] = useState(null)
-  const [isInitializing, setIsInitializing] = useState(!IS_DEV_AUTH_BYPASS)
+  const [isInitializing, setIsInitializing] = useState(
+    () => !IS_DEV_AUTH_BYPASS && hasActiveSession(),
+  )
 
   const applyAuthenticatedUser = useCallback((user) => {
     if (user?.token) {
@@ -69,6 +73,7 @@ export function AuthProvider({ children }) {
   const signIn = useCallback(
     (user) => {
       initialSessionPromise = null
+      setActiveSession(true)
       applyAuthenticatedUser(user)
       setIsInitializing(false)
     },
@@ -109,7 +114,7 @@ export function AuthProvider({ children }) {
   }, [])
 
   useEffect(() => {
-    if (IS_DEV_AUTH_BYPASS) {
+    if (IS_DEV_AUTH_BYPASS || !hasActiveSession()) {
       setIsInitializing(false)
       return
     }
