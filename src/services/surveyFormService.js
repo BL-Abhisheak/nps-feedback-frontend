@@ -1,249 +1,455 @@
-import { DEV_MASTER_DATA, DEV_QUESTION_BANKS } from '../config/devSurveyMasterData'
-import { IS_DEV_AUTH_BYPASS } from '../config/env'
-import { getAuthToken } from '../utils/storage'
-import { apiRequest } from './apiClient'
+// import { DEV_MASTER_DATA, DEV_QUESTION_BANKS } from '../config/devSurveyMasterData'
+// import { IS_DEV_AUTH_BYPASS } from '../config/env'
+// import { getAuthToken } from '../utils/storage'
+// import { apiRequest } from './apiClient'
 
-const DEV_FORMS_STORAGE_KEY = 'nps_dev_survey_groups'
+// const DEV_FORMS_STORAGE_KEY = 'nps_dev_survey_groups'
 
-function readLocalGroups() {
-  try {
-    const raw = sessionStorage.getItem(DEV_FORMS_STORAGE_KEY)
-    return raw ? JSON.parse(raw) : []
-  } catch {
-    return []
-  }
+// function readLocalGroups() {
+//   try {
+//     const raw = sessionStorage.getItem(DEV_FORMS_STORAGE_KEY)
+//     return raw ? JSON.parse(raw) : []
+//   } catch {
+//     return []
+//   }
+// }
+
+// function writeLocalGroups(groups) {
+//   try {
+//     sessionStorage.setItem(DEV_FORMS_STORAGE_KEY, JSON.stringify(groups))
+//   } catch {
+//     // Ignore storage errors in restricted browser contexts.
+//   }
+// }
+
+// function shouldUseLocalDevStore(error) {
+//   if (!IS_DEV_AUTH_BYPASS) {
+//     return false
+//   }
+//   if (!getAuthToken()) {
+//     return true
+//   }
+//   return Boolean(error?.isNetworkError)
+// }
+
+// function groupScopesByCoe(items) {
+//   if (!Array.isArray(items)) {
+//     return []
+//   }
+
+//   if (items.length > 0 && Array.isArray(items[0].scopes)) {
+//     return items
+//   }
+
+//   const byCoe = new Map()
+//   items.forEach((scope) => {
+//     const coeId = String(scope.coeId ?? scope.coe_id ?? scope.coeName ?? 'unknown')
+//     const coeName = scope.coeName ?? scope.coe_name ?? coeId
+//     if (!byCoe.has(coeId)) {
+//       byCoe.set(coeId, {
+//         coeId,
+//         coeName,
+//         totalLabs: 0,
+//         scopes: [],
+//       })
+//     }
+//     const group = byCoe.get(coeId)
+//     const labsCount = Number(scope.labsCount ?? scope.labs_count ?? 0)
+//     group.totalLabs += labsCount
+//     group.scopes.push({
+//       scopeId:
+//         scope.scopeId ??
+//         scope.id ??
+//         `${coeId}-${scope.labType ?? scope.lab_type}-${scope.academicYear ?? scope.academic_year}-${scope.semester}`,
+//       coeId,
+//       coeName,
+//       labType: scope.labType ?? scope.lab_type ?? '',
+//       academicYear: scope.academicYear ?? scope.academic_year ?? '',
+//       semester: scope.semester ?? '',
+//       labsCount,
+//       form: scope.form ?? null,
+//       waves: Array.isArray(scope.waves) ? scope.waves : [],
+//       latestNps: scope.latestNps ?? scope.latest_nps ?? null,
+//     })
+//   })
+
+//   return Array.from(byCoe.values())
+// }
+
+// /**
+//  * Fetches survey form scopes grouped by CoE.
+//  * Starts empty in local dev bypass mode until forms are created.
+//  */
+// export async function fetchSurveyFormScopes() {
+//   if (shouldUseLocalDevStore()) {
+//     return {
+//       groups: readLocalGroups(),
+//     }
+//   }
+
+//   try {
+//     const data = await apiRequest('/forms')
+//     const rawList = Array.isArray(data) ? data : data?.items ?? data?.coes ?? []
+//     return {
+//       groups: groupScopesByCoe(rawList),
+//     }
+//   } catch (error) {
+//     if (shouldUseLocalDevStore(error)) {
+//       return {
+//         groups: readLocalGroups(),
+//       }
+//     }
+//     throw error
+//   }
+// }
+
+// /**
+//  * Fetches master scope lists (CoEs, lab types, academic years, semesters).
+//  */
+// export async function fetchSurveyScopeOptions() {
+//   if (shouldUseLocalDevStore()) {
+//     return structuredClone(DEV_MASTER_DATA)
+//   }
+
+//   try {
+//     const data = await apiRequest('/master-data/scopes')
+//     return {
+//       coes: Array.isArray(data?.coes) ? data.coes : [],
+//       labTypes: Array.isArray(data?.labTypes) ? data.labTypes : [],
+//       academicYears: Array.isArray(data?.academicYears) ? data.academicYears : [],
+//       semesters: Array.isArray(data?.semesters) ? data.semesters : [],
+//     }
+//   } catch (error) {
+//     if (shouldUseLocalDevStore(error)) {
+//       return structuredClone(DEV_MASTER_DATA)
+//     }
+//     throw error
+//   }
+// }
+
+// /**
+//  * Fetches question banks available for creating a survey form.
+//  */
+// export async function fetchQuestionBanksForWizard() {
+//   if (shouldUseLocalDevStore()) {
+//     return {
+//       banks: structuredClone(DEV_QUESTION_BANKS),
+//     }
+//   }
+
+//   try {
+//     const data = await apiRequest('/banks')
+//     const banks = Array.isArray(data) ? data : data?.items ?? data?.banks ?? []
+//     return { banks }
+//   } catch (error) {
+//     if (shouldUseLocalDevStore(error)) {
+//       return {
+//         banks: structuredClone(DEV_QUESTION_BANKS),
+//       }
+//     }
+//     throw error
+//   }
+// }
+
+// function createFormInLocalStore(payload) {
+//   const groups = readLocalGroups()
+//   const normalizedCoeName = payload.coeName.trim()
+//   const normalizedCoeId = (payload.coeId || normalizedCoeName)
+//     .trim()
+//     .toLowerCase()
+//     .replace(/\s+/g, '-')
+
+//   const createdForm = {
+//     id: `form-${Date.now()}`,
+//     name: payload.name,
+//     description: payload.description || '',
+//     version: 1,
+//     status: 'AWAITING_ASSIGNMENT',
+//     assignedLabsCount: 0,
+//     questionCount: payload.questionIds?.length ?? 0,
+//     questionIds: payload.questionIds ?? [],
+//     bankId: payload.bankId || '',
+//   }
+
+//   let targetGroup = groups.find(
+//     (group) =>
+//       group.coeId === normalizedCoeId ||
+//       group.coeName.toLowerCase() === normalizedCoeName.toLowerCase(),
+//   )
+
+//   if (!targetGroup) {
+//     targetGroup = {
+//       coeId: normalizedCoeId,
+//       coeName: normalizedCoeName,
+//       totalLabs: 0,
+//       scopes: [],
+//     }
+//     groups.push(targetGroup)
+//   }
+
+//   const existingScope = targetGroup.scopes.find(
+//     (scope) =>
+//       scope.labType.toLowerCase() === payload.labType.toLowerCase() &&
+//       scope.academicYear.toLowerCase() === payload.academicYear.toLowerCase() &&
+//       scope.semester.toLowerCase() === payload.semester.toLowerCase(),
+//   )
+
+//   if (existingScope) {
+//     existingScope.form = createdForm
+//   } else {
+//     targetGroup.scopes.push({
+//       scopeId: `${normalizedCoeId}-${payload.labType}-${payload.academicYear}-${payload.semester}`
+//         .toLowerCase()
+//         .replace(/\s+/g, '-'),
+//       coeId: targetGroup.coeId,
+//       coeName: targetGroup.coeName,
+//       labType: payload.labType,
+//       academicYear: payload.academicYear,
+//       semester: payload.semester,
+//       labsCount: 0,
+//       form: createdForm,
+//       waves: [],
+//       latestNps: null,
+//     })
+//   }
+
+//   writeLocalGroups(groups)
+//   return createdForm
+// }
+
+// /**
+//  * Creates a new survey form for a CoE, lab type, academic year, and semester scope.
+//  */
+// export async function createSurveyForm(payload) {
+//   if (shouldUseLocalDevStore()) {
+//     return createFormInLocalStore(payload)
+//   }
+
+//   try {
+//     return await apiRequest('/forms', {
+//       method: 'POST',
+//       body: {
+//         coeId: payload.coeId,
+//         coeName: payload.coeName,
+//         labType: payload.labType,
+//         academicYear: payload.academicYear,
+//         semester: payload.semester,
+//         name: payload.name,
+//         description: payload.description,
+//         bankId: payload.bankId,
+//         questionIds: payload.questionIds,
+//       },
+//     })
+//   } catch (error) {
+//     if (shouldUseLocalDevStore(error)) {
+//       return createFormInLocalStore(payload)
+//     }
+//     throw error
+//   }
+// }
+
+import { apiRequest } from "./apiClient";
+import { fetchBanks } from "./bankApi";
+import { fetchQuestions } from "./questionApi";
+
+/**
+ * Survey form and master data API calls.
+ * Endpoints (no /api prefix, unlike the question bank endpoints):
+ *   GET  /master-data/{coes,lab-types,academic-years,semesters,labs}
+ *   GET  /forms, POST /forms, GET /forms/{id}, PATCH /forms/{id}
+ * Every response is wrapped as { success, message, data, timestamp }.
+ */
+
+async function getData(path, params) {
+  const response = await apiRequest(path, { params });
+  return response?.data ?? [];
 }
 
-function writeLocalGroups(groups) {
-  try {
-    sessionStorage.setItem(DEV_FORMS_STORAGE_KEY, JSON.stringify(groups))
-  } catch {
-    // Ignore storage errors in restricted browser contexts.
-  }
+/** Loads the dropdown values for the scope (CoE, lab type, year, semester). */
+export async function fetchSurveyScopeOptions() {
+  const [coes, labTypes, academicYears, semesters] = await Promise.all([
+    getData("/master-data/coes"),
+    getData("/master-data/lab-types"),
+    getData("/master-data/academic-years"),
+    getData("/master-data/semesters"),
+  ]);
+
+  return {
+    coes: coes.map((item) => ({ id: item.coeId, name: item.name })),
+    labTypes: labTypes.map((item) => ({ id: item.labTypeId, name: item.name })),
+    academicYears: academicYears.map((item) => ({
+      id: item.academicYearId,
+      name: item.label,
+    })),
+    semesters: semesters.map((item) => ({
+      id: item.semesterId,
+      name: item.name,
+      semesterNo: item.semesterNo,
+    })),
+  };
 }
 
-function shouldUseLocalDevStore(error) {
-  if (!IS_DEV_AUTH_BYPASS) {
-    return false
-  }
-  if (!getAuthToken()) {
-    return true
-  }
-  return Boolean(error?.isNetworkError)
+/** Loads labs for a scope. Any filter left out is not applied. */
+export async function fetchLabs(filters = {}) {
+  const labs = await getData("/master-data/labs", {
+    coeId: filters.coeId,
+    labTypeId: filters.labTypeId,
+    academicYearId: filters.academicYearId,
+    semesterId: filters.semesterId,
+  });
+  return labs.map((lab) => ({
+    id: lab.labId,
+    code: lab.code,
+    coeId: lab.coeId,
+    labTypeId: lab.labTypeId,
+    academicYearId: lab.academicYearId,
+    semesterId: lab.semesterId,
+    learnerCount: lab.learnerCount ?? 0,
+  }));
 }
 
-function groupScopesByCoe(items) {
-  if (!Array.isArray(items)) {
-    return []
-  }
+function toForm(form) {
+  return {
+    id: form.formId,
+    name: form.name,
+    description: form.description ?? "",
+    coeId: form.coeId,
+    labTypeId: form.labTypeId,
+    academicYearId: form.academicYearId,
+    semesterId: form.semesterId,
+    version: form.version,
+    status: form.status,
+    createdAt: form.createdAt,
+    assignedLabCount: form.assignedLabCount ?? 0,
+  };
+}
 
-  if (items.length > 0 && Array.isArray(items[0].scopes)) {
-    return items
-  }
-
-  const byCoe = new Map()
-  items.forEach((scope) => {
-    const coeId = String(scope.coeId ?? scope.coe_id ?? scope.coeName ?? 'unknown')
-    const coeName = scope.coeName ?? scope.coe_name ?? coeId
-    if (!byCoe.has(coeId)) {
-      byCoe.set(coeId, {
-        coeId,
-        coeName,
-        totalLabs: 0,
-        scopes: [],
-      })
-    }
-    const group = byCoe.get(coeId)
-    const labsCount = Number(scope.labsCount ?? scope.labs_count ?? 0)
-    group.totalLabs += labsCount
-    group.scopes.push({
-      scopeId:
-        scope.scopeId ??
-        scope.id ??
-        `${coeId}-${scope.labType ?? scope.lab_type}-${scope.academicYear ?? scope.academic_year}-${scope.semester}`,
-      coeId,
-      coeName,
-      labType: scope.labType ?? scope.lab_type ?? '',
-      academicYear: scope.academicYear ?? scope.academic_year ?? '',
-      semester: scope.semester ?? '',
-      labsCount,
-      form: scope.form ?? null,
-      waves: Array.isArray(scope.waves) ? scope.waves : [],
-      latestNps: scope.latestNps ?? scope.latest_nps ?? null,
-    })
-  })
-
-  return Array.from(byCoe.values())
+function scopeKey(item) {
+  return [
+    item.coeId,
+    item.labTypeId,
+    item.academicYearId,
+    item.semesterId,
+  ].join("-");
 }
 
 /**
- * Fetches survey form scopes grouped by CoE.
- * Starts empty in local dev bypass mode until forms are created.
+ * Builds the survey forms list grouped by CoE. Scopes come from the labs in
+ * master data, so scopes without a form are listed too.
+ * Waves and NPS are not returned by the backend yet, so they stay empty.
  */
 export async function fetchSurveyFormScopes() {
-  if (shouldUseLocalDevStore()) {
-    return {
-      groups: readLocalGroups(),
+  const [options, forms, labs] = await Promise.all([
+    fetchSurveyScopeOptions(),
+    getData("/forms"),
+    fetchLabs(),
+  ]);
+
+  const nameOf = (list, id) => list.find((item) => item.id === id)?.name ?? "";
+  const scopes = new Map();
+
+  labs.forEach((lab) => {
+    const key = scopeKey(lab);
+    if (!scopes.has(key)) {
+      scopes.set(key, {
+        scopeId: key,
+        coeId: lab.coeId,
+        labTypeId: lab.labTypeId,
+        academicYearId: lab.academicYearId,
+        semesterId: lab.semesterId,
+        labsCount: 0,
+        learnerCount: 0,
+        form: null,
+      });
     }
-  }
+    const scope = scopes.get(key);
+    scope.labsCount += 1;
+    scope.learnerCount += lab.learnerCount;
+  });
 
-  try {
-    const data = await apiRequest('/forms')
-    const rawList = Array.isArray(data) ? data : data?.items ?? data?.coes ?? []
-    return {
-      groups: groupScopesByCoe(rawList),
+  forms.map(toForm).forEach((form) => {
+    const key = scopeKey(form);
+    if (!scopes.has(key)) {
+      scopes.set(key, {
+        scopeId: key,
+        coeId: form.coeId,
+        labTypeId: form.labTypeId,
+        academicYearId: form.academicYearId,
+        semesterId: form.semesterId,
+        labsCount: 0,
+        learnerCount: 0,
+        form: null,
+      });
     }
-  } catch (error) {
-    if (shouldUseLocalDevStore(error)) {
-      return {
-        groups: readLocalGroups(),
-      }
+    scopes.get(key).form = form;
+  });
+
+  const groups = new Map();
+  scopes.forEach((scope) => {
+    if (!groups.has(scope.coeId)) {
+      groups.set(scope.coeId, {
+        coeId: scope.coeId,
+        coeName: nameOf(options.coes, scope.coeId) || `CoE #${scope.coeId}`,
+        totalLabs: 0,
+        scopes: [],
+      });
     }
-    throw error
-  }
-}
-
-/**
- * Fetches master scope lists (CoEs, lab types, academic years, semesters).
- */
-export async function fetchSurveyScopeOptions() {
-  if (shouldUseLocalDevStore()) {
-    return structuredClone(DEV_MASTER_DATA)
-  }
-
-  try {
-    const data = await apiRequest('/master-data/scopes')
-    return {
-      coes: Array.isArray(data?.coes) ? data.coes : [],
-      labTypes: Array.isArray(data?.labTypes) ? data.labTypes : [],
-      academicYears: Array.isArray(data?.academicYears) ? data.academicYears : [],
-      semesters: Array.isArray(data?.semesters) ? data.semesters : [],
-    }
-  } catch (error) {
-    if (shouldUseLocalDevStore(error)) {
-      return structuredClone(DEV_MASTER_DATA)
-    }
-    throw error
-  }
-}
-
-/**
- * Fetches question banks available for creating a survey form.
- */
-export async function fetchQuestionBanksForWizard() {
-  if (shouldUseLocalDevStore()) {
-    return {
-      banks: structuredClone(DEV_QUESTION_BANKS),
-    }
-  }
-
-  try {
-    const data = await apiRequest('/banks')
-    const banks = Array.isArray(data) ? data : data?.items ?? data?.banks ?? []
-    return { banks }
-  } catch (error) {
-    if (shouldUseLocalDevStore(error)) {
-      return {
-        banks: structuredClone(DEV_QUESTION_BANKS),
-      }
-    }
-    throw error
-  }
-}
-
-function createFormInLocalStore(payload) {
-  const groups = readLocalGroups()
-  const normalizedCoeName = payload.coeName.trim()
-  const normalizedCoeId = (payload.coeId || normalizedCoeName)
-    .trim()
-    .toLowerCase()
-    .replace(/\s+/g, '-')
-
-  const createdForm = {
-    id: `form-${Date.now()}`,
-    name: payload.name,
-    description: payload.description || '',
-    version: 1,
-    status: 'AWAITING_ASSIGNMENT',
-    assignedLabsCount: 0,
-    questionCount: payload.questionIds?.length ?? 0,
-    questionIds: payload.questionIds ?? [],
-    bankId: payload.bankId || '',
-  }
-
-  let targetGroup = groups.find(
-    (group) =>
-      group.coeId === normalizedCoeId ||
-      group.coeName.toLowerCase() === normalizedCoeName.toLowerCase(),
-  )
-
-  if (!targetGroup) {
-    targetGroup = {
-      coeId: normalizedCoeId,
-      coeName: normalizedCoeName,
-      totalLabs: 0,
-      scopes: [],
-    }
-    groups.push(targetGroup)
-  }
-
-  const existingScope = targetGroup.scopes.find(
-    (scope) =>
-      scope.labType.toLowerCase() === payload.labType.toLowerCase() &&
-      scope.academicYear.toLowerCase() === payload.academicYear.toLowerCase() &&
-      scope.semester.toLowerCase() === payload.semester.toLowerCase(),
-  )
-
-  if (existingScope) {
-    existingScope.form = createdForm
-  } else {
-    targetGroup.scopes.push({
-      scopeId: `${normalizedCoeId}-${payload.labType}-${payload.academicYear}-${payload.semester}`
-        .toLowerCase()
-        .replace(/\s+/g, '-'),
-      coeId: targetGroup.coeId,
-      coeName: targetGroup.coeName,
-      labType: payload.labType,
-      academicYear: payload.academicYear,
-      semester: payload.semester,
-      labsCount: 0,
-      form: createdForm,
+    const group = groups.get(scope.coeId);
+    group.totalLabs += scope.labsCount;
+    group.scopes.push({
+      ...scope,
+      coeName: group.coeName,
+      labType: nameOf(options.labTypes, scope.labTypeId),
+      academicYear: nameOf(options.academicYears, scope.academicYearId),
+      semester: nameOf(options.semesters, scope.semesterId),
       waves: [],
       latestNps: null,
-    })
-  }
+    });
+  });
 
-  writeLocalGroups(groups)
-  return createdForm
+  return {
+    groups: Array.from(groups.values()).sort((a, b) =>
+      a.coeName.localeCompare(b.coeName),
+    ),
+  };
 }
 
-/**
- * Creates a new survey form for a CoE, lab type, academic year, and semester scope.
- */
-export async function createSurveyForm(payload) {
-  if (shouldUseLocalDevStore()) {
-    return createFormInLocalStore(payload)
-  }
+/** Question banks available when creating a form. */
+export async function fetchQuestionBanksForWizard() {
+  return { banks: await fetchBanks() };
+}
 
-  try {
-    return await apiRequest('/forms', {
-      method: 'POST',
-      body: {
-        coeId: payload.coeId,
-        coeName: payload.coeName,
-        labType: payload.labType,
-        academicYear: payload.academicYear,
-        semester: payload.semester,
-        name: payload.name,
-        description: payload.description,
-        bankId: payload.bankId,
-        questionIds: payload.questionIds,
-      },
-    })
-  } catch (error) {
-    if (shouldUseLocalDevStore(error)) {
-      return createFormInLocalStore(payload)
-    }
-    throw error
-  }
+/** Active questions of one bank. */
+export function fetchBankQuestions(bankId) {
+  return fetchQuestions(bankId, { archived: false });
+}
+
+/** Creates a DRAFT v1 form for a scope. */
+export async function createSurveyForm(payload) {
+  const response = await apiRequest("/forms", {
+    method: "POST",
+    body: {
+      name: payload.name,
+      description: payload.description || undefined,
+      coeId: payload.coeId,
+      labTypeId: payload.labTypeId,
+      academicYearId: payload.academicYearId,
+      semesterId: payload.semesterId,
+    },
+  });
+  return toForm(response.data);
+}
+
+export async function fetchSurveyForm(formId) {
+  const response = await apiRequest(`/forms/${formId}`);
+  return toForm(response.data);
+}
+
+/** Updates the name and/or description of a form. */
+export async function updateSurveyForm(formId, changes) {
+  const response = await apiRequest(`/forms/${formId}`, {
+    method: "PATCH",
+    body: changes,
+  });
+  return toForm(response.data);
 }

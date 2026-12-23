@@ -26,20 +26,25 @@ function getNpsClassName(score) {
   return 'survey-nps--positive'
 }
 
+const FORM_STATUS_LABELS = {
+  DRAFT: 'Draft',
+  ACTIVE: 'Active',
+  RETIRED: 'Retired',
+}
+
 function getFormStatusInfo(form) {
   if (!form) return null
 
-  if (form.status === 'ASSIGNED') {
-    const count = Number(form.assignedLabsCount ?? 0)
-    return {
-      tone: 'green',
-      label: `Assigned to ${count} ${count === 1 ? 'lab' : 'labs'}`,
-    }
-  }
+  const count = Number(form.assignedLabCount ?? 0)
+  const statusLabel = FORM_STATUS_LABELS[form.status] ?? form.status
+  const labsLabel =
+    count > 0
+      ? `${count} ${count === 1 ? 'lab' : 'labs'} assigned`
+      : 'no labs assigned'
 
   return {
-    tone: 'amber',
-    label: 'Awaiting lab assignment',
+    tone: form.status === 'ACTIVE' || count > 0 ? 'green' : 'amber',
+    label: `${statusLabel} · ${labsLabel}`,
   }
 }
 
@@ -48,7 +53,7 @@ function getFormStatusInfo(form) {
  */
 export function SurveyFormsPage() {
   const navigate = useNavigate()
-  const { isCoeAdmin, userCoeId, canAssignForms } = usePermissions()
+  const { isCoeAdmin, userCoeId } = usePermissions()
   const [groups, setGroups] = useState([])
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
@@ -78,9 +83,9 @@ export function SurveyFormsPage() {
   const openCreateForScope = (scope) => {
     const query = new URLSearchParams({
       coe: isCoeAdmin && userCoeId ? userCoeId : scope.coeId,
-      labType: scope.labType,
-      ay: scope.academicYear,
-      sem: scope.semester,
+      labType: scope.labTypeId,
+      ay: scope.academicYearId,
+      sem: scope.semesterId,
     })
     navigate(`/survey-forms/create?${query.toString()}`)
   }
@@ -217,7 +222,12 @@ export function SurveyFormsPage() {
                           <td>
                             {scope.form ? (
                               <span className="survey-form-name">
-                                <strong>{scope.form.name}</strong>{' '}
+                                <Link
+                                  to={`/survey-forms/${scope.form.id}`}
+                                  className="survey-form-link"
+                                >
+                                  <strong>{scope.form.name}</strong>
+                                </Link>{' '}
                                 <span className="survey-form-version">
                                   v{scope.form.version}
                                 </span>
@@ -274,25 +284,22 @@ export function SurveyFormsPage() {
                                 onClick={() =>
                                   openCreateForScope({
                                     coeId: group.coeId,
-                                    labType: scope.labType,
-                                    academicYear: scope.academicYear,
-                                    semester: scope.semester,
+                                    labTypeId: scope.labTypeId,
+                                    academicYearId: scope.academicYearId,
+                                    semesterId: scope.semesterId,
                                   })
                                 }
                               >
                                 Create form
                               </button>
-                            ) : !canAssignForms ? (
-                              <button
-                                type="button"
+                            ) : (
+                              <Link
+                                to={`/survey-forms/${scope.form.id}`}
                                 className="survey-create-row-button"
-                                disabled
-                                title="Only Super Admins can assign forms to labs"
-                                style={{ opacity: 0.55, cursor: 'not-allowed' }}
                               >
-                                Assign (Super Admin)
-                              </button>
-                            ) : null}
+                                Open
+                              </Link>
+                            )}
                           </td>
                         </tr>
                       )
@@ -307,3 +314,4 @@ export function SurveyFormsPage() {
     </>
   )
 }
+
