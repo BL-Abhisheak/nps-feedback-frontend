@@ -8,6 +8,7 @@ import { SignInPage } from '../pages/auth/SignInPage'
 import { SectionPlaceholderPage } from '../pages/common/SectionPlaceholderPage'
 import { DashboardPage } from '../pages/dashboard/DashboardPage'
 import { CreateSurveyFormPage } from '../pages/forms/CreateSurveyFormPage'
+import { SurveyFormDetailPage } from '../pages/forms/SurveyFormDetailPage' 
 import { SurveyFormsPage } from '../pages/forms/SurveyFormsPage'
 import QuestionBanksPage from '../pages/question-banks/QuestionBanksPage'
 import { UsersPage } from '../pages/users/UsersPage'
@@ -71,6 +72,7 @@ export function AppRoutes() {
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/survey-forms" element={<SurveyFormsPage />} />
           <Route path="/survey-forms/create" element={<CreateSurveyFormPage />} />
+          <Route path="/survey-forms/:formId" element={<SurveyFormDetailPage />} />
           <Route path="/question-banks" element={<QuestionBanksPage />} />
           <Route
             path="/question-bank"
