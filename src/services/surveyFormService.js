@@ -445,6 +445,15 @@ export async function fetchSurveyForm(formId) {
   return toForm(response.data);
 }
 
+/**
+ * Fetches the learner-ready render payload for a survey form (FORM-BE-08).
+ * Endpoint: GET /forms/{formId}/render
+ */
+export async function fetchSurveyFormRenderPayload(formId) {
+  const response = await apiRequest(`/forms/${formId}/render`);
+  return response?.data ?? response;
+}
+
 /** Updates the name and/or description of a form. */
 export async function updateSurveyForm(formId, changes) {
   const response = await apiRequest(`/forms/${formId}`, {
@@ -452,4 +461,107 @@ export async function updateSurveyForm(formId, changes) {
     body: changes,
   });
   return toForm(response.data);
+}
+
+/**
+ * Lists all versions of a survey form in the same scope, newest first (FORM-BE-04).
+ * Endpoint: GET /forms/{formId}/versions
+ */
+export async function fetchSurveyFormVersions(formId) {
+  const data = await getData(`/forms/${formId}/versions`);
+  return Array.isArray(data) ? data.map(toForm) : [];
+}
+
+/**
+ * Creates a DRAFT v+1 copy of the form and its question mappings (FORM-BE-04).
+ * Endpoint: POST /forms/{formId}/versions
+ */
+export async function createNewSurveyFormVersion(formId) {
+  const response = await apiRequest(`/forms/${formId}/versions`, {
+    method: "POST",
+  });
+  return toForm(response.data);
+}
+
+/**
+ * Fetches the processing specification JSON for a survey form (FORM-BE-06).
+ * Endpoint: GET /forms/{formId}/processing-spec
+ */
+export async function fetchProcessingSpec(formId) {
+  const response = await apiRequest(`/forms/${formId}/processing-spec`);
+  return response?.data ?? { formCode: "", fields: [] };
+}
+
+/**
+ * Saves and validates the processing specification JSON for a survey form (FORM-BE-06).
+ * Endpoint: PUT /forms/{formId}/processing-spec
+ */
+export async function saveProcessingSpec(formId, spec) {
+  const response = await apiRequest(`/forms/${formId}/processing-spec`, {
+    method: "PUT",
+    body: spec,
+  });
+  return response?.data ?? spec;
+}
+
+function normalizeAssignment(item) {
+  return {
+    formId: item.formId ?? null,
+    labId: item.labId ?? null,
+    labCode: item.labCode ?? "",
+    learnerCount: Number(item.learnerCount ?? 0),
+    assignedByUserId: item.assignedByUserId ?? null,
+    assignedByName: item.assignedByName ?? "",
+    assignedAt: item.assignedAt ?? null,
+  };
+}
+
+/**
+ * Fetches all lab assignments for a survey form (FORM-BE-07).
+ * Endpoint: GET /forms/{formId}/assignments
+ */
+export async function fetchFormAssignments(formId) {
+  const response = await apiRequest(`/forms/${formId}/assignments`);
+  const list = Array.isArray(response?.data) ? response.data : [];
+  return list.map(normalizeAssignment);
+}
+
+/**
+ * Replaces the full set of lab assignments for an ACTIVE survey form (FORM-BE-07).
+ * Endpoint: PUT /forms/{formId}/assignments
+ */
+export async function replaceFormAssignments(formId, labIds) {
+  const response = await apiRequest(`/forms/${formId}/assignments`, {
+    method: "PUT",
+    body: {
+      labIds: (labIds || []).map((id) => Number(id)),
+    },
+  });
+  const list = Array.isArray(response?.data) ? response.data : [];
+  return list.map(normalizeAssignment);
+}
+
+/**
+ * Fetches labs in a scope that are not yet assigned to any ACTIVE form (FORM-BE-07).
+ * Endpoint: GET /forms/unassigned-labs
+ */
+export async function fetchUnassignedLabsInScope({
+  coeId,
+  labTypeId,
+  academicYearId,
+  semesterId,
+}) {
+  const params = new URLSearchParams({
+    coeId: String(coeId),
+    labTypeId: String(labTypeId),
+    academicYearId: String(academicYearId),
+    semesterId: String(semesterId),
+  });
+  const response = await apiRequest(`/forms/unassigned-labs?${params.toString()}`);
+  const list = Array.isArray(response?.data) ? response.data : [];
+  return list.map((lab) => ({
+    labId: lab.labId ?? lab.id,
+    code: lab.code ?? "",
+    learnerCount: Number(lab.learnerCount ?? 0),
+  }));
 }
