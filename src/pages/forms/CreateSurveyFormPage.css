@@ -1,0 +1,196 @@
+.create-form-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.create-form-breadcrumb-link {
+  color: var(--color-text-secondary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.create-form-breadcrumb-link:hover {
+  color: var(--color-brand);
+}
+
+.create-form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.create-form-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 22px 24px;
+  box-shadow: var(--shadow-card);
+}
+
+.create-form-section-title {
+  margin: 0 0 16px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.create-form-scope-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.create-form-bank-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.create-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.create-form-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-body);
+}
+
+.create-form-control {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--color-input-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  color: var(--color-text-body);
+  font-family: inherit;
+  font-size: 14px;
+}
+
+.create-form-control:focus {
+  outline: none;
+  border-color: var(--color-brand);
+  box-shadow: 0 0 0 3px var(--color-brand-ring);
+}
+
+.create-form-helper {
+  margin: 12px 0 0;
+  font-size: 12.5px;
+  color: var(--color-text-muted);
+}
+
+.create-form-info-banner {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background-color: #eef2ff;
+  border: 1px solid #dbe4ff;
+  color: #3730a3;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.create-form-duplicate-warning {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-status-amber-bg);
+  color: var(--color-status-amber-text);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.create-form-mismatch-hint {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--color-status-amber-text);
+}
+
+.create-form-question-list {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.create-form-question-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 2px 0;
+  cursor: pointer;
+}
+
+.create-form-question-row input[type='checkbox'] {
+  width: 15px;
+  height: 15px;
+  margin: 0 2px 0 0;
+  accent-color: #2563eb;
+  cursor: pointer;
+}
+
+.create-form-question-text {
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--color-text-body);
+}
+
+.create-form-question-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 5px;
+  background-color: #f1f5f9;
+  color: var(--color-text-secondary);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.create-form-question-badge--nps {
+  background-color: var(--color-brand-soft);
+  color: var(--color-brand);
+  font-weight: 600;
+}
+
+.create-form-empty-questions {
+  margin: 16px 0 0;
+  font-size: 13.5px;
+  color: var(--color-text-muted);
+}
+
+.create-form-submit-error {
+  margin: 14px 0 0;
+  font-size: 13px;
+  color: var(--color-danger);
+}
+
+.create-form-actions {
+  margin-top: 20px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (max-width: 960px) {
+  .create-form-scope-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .create-form-scope-grid,
+  .create-form-bank-row {
+    grid-template-columns: 1fr;
+  }
+}
