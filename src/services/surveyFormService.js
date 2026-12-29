@@ -446,6 +446,24 @@ export async function fetchSurveyForm(formId) {
 }
 
 /**
+ * Replaces the ordered questions mapped to a survey form.
+ * Endpoint: PUT /forms/{formId}/questions
+ */
+export async function saveFormQuestions(formId, questions) {
+  const response = await apiRequest(`/forms/${formId}/questions`, {
+    method: "PUT",
+    body: {
+      questions: (questions || []).map((item) => ({
+        questionId: Number(item.questionId ?? item.id),
+        isRequired: item.isRequired ?? true,
+        rewordedText: item.rewordedText?.trim() || null,
+      })),
+    },
+  });
+  return Array.isArray(response?.data) ? response.data : [];
+}
+
+/**
  * Fetches the learner-ready render payload for a survey form (FORM-BE-08).
  * Endpoint: GET /forms/{formId}/render
  */
@@ -564,4 +582,27 @@ export async function fetchUnassignedLabsInScope({
     code: lab.code ?? "",
     learnerCount: Number(lab.learnerCount ?? 0),
   }));
+}
+
+/**
+ * Publishes a DRAFT survey form, transitioning it to ACTIVE.
+ * Endpoint: POST /forms/{formId}/publish
+ */
+export async function publishSurveyForm(formId, requireNps = true) {
+  const params = new URLSearchParams({ requireNps: String(Boolean(requireNps)) });
+  const response = await apiRequest(`/forms/${formId}/publish?${params.toString()}`, {
+    method: "POST",
+  });
+  return toForm(response.data);
+}
+
+/**
+ * Retires an ACTIVE survey form, transitioning it to RETIRED.
+ * Endpoint: POST /forms/{formId}/retire
+ */
+export async function retireSurveyForm(formId) {
+  const response = await apiRequest(`/forms/${formId}/retire`, {
+    method: "POST",
+  });
+  return toForm(response.data);
 }
