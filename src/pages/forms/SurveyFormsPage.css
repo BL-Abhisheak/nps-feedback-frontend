@@ -258,3 +258,19 @@
   white-space: nowrap;
   border: 0;
 }
+
+.survey-form-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.survey-form-link:hover strong {
+  text-decoration: underline;
+}
+
+a.survey-create-row-button {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
