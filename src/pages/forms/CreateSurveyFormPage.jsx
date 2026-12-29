@@ -9,6 +9,7 @@ import {
   fetchQuestionBanksForWizard,
   fetchSurveyFormScopes,
   fetchSurveyScopeOptions,
+  saveFormQuestions,
 } from '../../services/surveyFormService'
 import './CreateSurveyFormPage.css'
 
@@ -59,6 +60,7 @@ export function CreateSurveyFormPage() {
     learnerCount: 0,
   })
   const [bankQuestions, setBankQuestions] = useState([])
+  const [selectedQuestionIds, setSelectedQuestionIds] = useState([])
   const [isLoadingQuestions, setIsLoadingQuestions] = useState(false)
   const [questionsError, setQuestionsError] = useState('')
   const [description, setDescription] = useState('')
@@ -218,7 +220,7 @@ export function CreateSurveyFormPage() {
     }
   }, [coeId, labTypeId, academicYearId, semesterId])
 
-  // Questions of the selected bank (shown for reference)
+  // Questions of the selected bank
   useEffect(() => {
     if (!activeBankKey) {
       return undefined
@@ -230,11 +232,15 @@ export function CreateSurveyFormPage() {
 
     fetchBankQuestions(activeBankKey)
       .then((questions) => {
-        if (!cancelled) setBankQuestions(questions)
+        if (!cancelled) {
+          setBankQuestions(questions)
+          setSelectedQuestionIds(questions.map((q) => q.id))
+        }
       })
       .catch((error) => {
         if (cancelled) return
         setBankQuestions([])
+        setSelectedQuestionIds([])
         setQuestionsError(
           error instanceof Error ? error.message : 'Unable to load questions.',
         )
@@ -247,6 +253,14 @@ export function CreateSurveyFormPage() {
       cancelled = true
     }
   }, [activeBankKey])
+
+  const toggleQuestion = (questionId) => {
+    setSelectedQuestionIds((prev) =>
+      prev.includes(questionId)
+        ? prev.filter((id) => id !== questionId)
+        : [...prev, questionId],
+    )
+  }
 
   const handleScopeFieldChange = (field, value) => {
     if (field === 'coeId' && !canSelectAnyCoe) {
@@ -300,6 +314,10 @@ export function CreateSurveyFormPage() {
       setSubmitError('Form name must not exceed 200 characters.')
       return
     }
+    if (bankQuestions.length > 0 && selectedQuestionIds.length === 0) {
+      setSubmitError('Please select at least one question from the bank.')
+      return
+    }
 
     setSubmitError('')
     setFieldErrors({})
@@ -314,8 +332,41 @@ export function CreateSurveyFormPage() {
         academicYearId: Number(academicYearId),
         semesterId: Number(semesterId),
       })
+
+      const selectedQuestions = bankQuestions.filter((q) =>
+        selectedQuestionIds.includes(q.id),
+      )
+
+      if (selectedQuestions.length > 0) {
+        try {
+          await saveFormQuestions(
+            created.id,
+            selectedQuestions.map((q) => ({
+              questionId: q.id,
+              isRequired: true,
+            })),
+          )
+        } catch (questionsSaveError) {
+          navigate(`/survey-forms/${created.id}`, {
+            state: {
+              notice: `Survey form "${created.name}" was created as ${created.status}, but saving questions failed: ${
+                questionsSaveError instanceof Error
+                  ? questionsSaveError.message
+                  : 'Unable to save selected questions.'
+              }`,
+            },
+          })
+          return
+        }
+      }
+
       navigate(`/survey-forms/${created.id}`, {
-        state: { notice: `Survey form "${created.name}" was created as ${created.status}.` },
+        state: {
+          notice:
+            selectedQuestions.length > 0
+              ? `Survey form "${created.name}" was created as ${created.status} with ${selectedQuestions.length} ${selectedQuestions.length === 1 ? 'question' : 'questions'}.`
+              : `Survey form "${created.name}" was created as ${created.status}.`,
+        },
       })
     } catch (error) {
       setFieldErrors(error?.fieldErrors ?? {})
@@ -599,12 +650,6 @@ export function CreateSurveyFormPage() {
               </p>
             ) : null}
 
-            <div className="create-form-info-banner" role="note">
-              Question selection cannot be saved yet. The backend creates the
-              form as a draft without questions, and has no form-question
-              endpoint. The bank questions below are shown for reference only.
-            </div>
-
             {isLoadingQuestions ? (
               <p className="create-form-empty-questions">Loading questions...</p>
             ) : questionsError ? (
@@ -612,26 +657,37 @@ export function CreateSurveyFormPage() {
                 {questionsError}
               </p>
             ) : bankQuestions.length > 0 ? (
-              <ul className="create-form-question-list">
-                {bankQuestions.map((question) => (
-                  <li key={question.id}>
-                    <label className="create-form-question-row">
-                      <input type="checkbox" checked disabled readOnly />
-                      <span className="create-form-question-text">
-                        {question.question}
-                      </span>
-                      <span className="create-form-question-badge">
-                        {question.type}
-                      </span>
-                      {question.nps ? (
-                        <span className="create-form-question-badge create-form-question-badge--nps">
-                          NPS
+              <>
+                <p className="create-form-helper">
+                  {selectedQuestionIds.length} of {bankQuestions.length}{' '}
+                  {bankQuestions.length === 1 ? 'question' : 'questions'} selected
+                </p>
+                <ul className="create-form-question-list">
+                  {bankQuestions.map((question) => (
+                    <li key={question.id}>
+                      <label className="create-form-question-row">
+                        <input
+                          type="checkbox"
+                          checked={selectedQuestionIds.includes(question.id)}
+                          onChange={() => toggleQuestion(question.id)}
+                          disabled={isSubmitting}
+                        />
+                        <span className="create-form-question-text">
+                          {question.question}
                         </span>
-                      ) : null}
-                    </label>
-                  </li>
-                ))}
-              </ul>
+                        <span className="create-form-question-badge">
+                          {question.type}
+                        </span>
+                        {question.nps ? (
+                          <span className="create-form-question-badge create-form-question-badge--nps">
+                            NPS
+                          </span>
+                        ) : null}
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+              </>
             ) : (
               <p className="create-form-empty-questions">
                 No questions found in the selected question bank.
@@ -642,6 +698,21 @@ export function CreateSurveyFormPage() {
               <p className="create-form-submit-error" role="alert">
                 {submitError}
               </p>
+            ) : existingForm ? (
+              <div className="create-form-duplicate-warning" role="status">
+                A survey form (<strong>{existingForm.name}</strong> v
+                {existingForm.version}) already exists for this scope.{' '}
+                <Link to={`/survey-forms/${existingForm.id}`}>Open it</Link> or
+                choose another scope above.
+              </div>
+            ) : !labsSummary.isLoading &&
+              !labsSummary.error &&
+              labsSummary.labsCount === 0 ? (
+              <div className="create-form-duplicate-warning" role="status">
+                There are no labs for the selected scope, so a form cannot be
+                created. Choose another CoE, lab type, academic year, or semester
+                above.
+              </div>
             ) : null}
 
             <div className="create-form-actions">

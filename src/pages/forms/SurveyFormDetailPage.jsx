@@ -9,6 +9,8 @@ import {
   fetchSurveyFormRenderPayload,
   fetchSurveyFormVersions,
   fetchSurveyScopeOptions,
+  publishSurveyForm,
+  retireSurveyForm,
   updateSurveyForm,
 } from '../../services/surveyFormService'
 import { LearnerFormRenderer } from '../../components/forms/LearnerFormRenderer'
@@ -86,6 +88,9 @@ export function SurveyFormDetailPage() {
   const [versionsError, setVersionsError] = useState('')
   const [isCreatingVersion, setIsCreatingVersion] = useState(false)
   const [versionActionError, setVersionActionError] = useState('')
+  const [isPublishing, setIsPublishing] = useState(false)
+  const [isRetiring, setIsRetiring] = useState(false)
+  const [lifecycleError, setLifecycleError] = useState('')
 
   const [processingSpec, setProcessingSpec] = useState(null)
   const [isProcessingLoading, setIsProcessingLoading] = useState(false)
@@ -297,6 +302,52 @@ export function SurveyFormDetailPage() {
     }
   }
 
+  const handlePublishForm = async () => {
+    if (!form || form.status !== 'DRAFT' || isPublishing) return
+    setIsPublishing(true)
+    setLifecycleError('')
+
+    try {
+      const published = await publishSurveyForm(form.id)
+      setForm(published)
+      setNotice('Survey form published. It is now ACTIVE and can be assigned to labs.')
+      loadVersions()
+      loadRenderPayload()
+    } catch (error) {
+      setLifecycleError(
+        error instanceof Error ? error.message : 'Failed to publish the survey form.',
+      )
+    } finally {
+      setIsPublishing(false)
+    }
+  }
+
+  const handleRetireForm = async () => {
+    if (!form || form.status !== 'ACTIVE' || isRetiring) return
+    if (
+      typeof window !== 'undefined' &&
+      !window.confirm(`Retire "${form.name}" (v${form.version})? Retired forms become read-only.`)
+    ) {
+      return
+    }
+    setIsRetiring(true)
+    setLifecycleError('')
+
+    try {
+      const retired = await retireSurveyForm(form.id)
+      setForm(retired)
+      setIsEditing(false)
+      setNotice(`Form v${retired.version} has been retired.`)
+      loadVersions()
+    } catch (error) {
+      setLifecycleError(
+        error instanceof Error ? error.message : 'Failed to retire the survey form.',
+      )
+    } finally {
+      setIsRetiring(false)
+    }
+  }
+
   const breadcrumb = (
     <nav className="create-form-breadcrumb" aria-label="Breadcrumb">
       <Link to="/survey-forms" className="create-form-breadcrumb-link">
@@ -423,12 +474,38 @@ export function SurveyFormDetailPage() {
               Edit form
             </button>
           ) : null}
+          {form.status === 'DRAFT' ? (
+            <button
+              type="button"
+              className="page-action-button page-action-button--primary"
+              onClick={handlePublishForm}
+              disabled={isPublishing}
+            >
+              {isPublishing ? 'Publishing...' : 'Publish form'}
+            </button>
+          ) : null}
+          {form.status === 'ACTIVE' ? (
+            <button
+              type="button"
+              className="page-action-button page-action-button--secondary"
+              onClick={handleRetireForm}
+              disabled={isRetiring}
+            >
+              {isRetiring ? 'Retiring...' : 'Retire form'}
+            </button>
+          ) : null}
         </div>
       </header>
 
       {notice ? (
         <div className="create-form-info-banner" role="status">
           {notice}
+        </div>
+      ) : null}
+
+      {lifecycleError ? (
+        <div className="form-detail-error-banner" role="alert">
+          {lifecycleError}
         </div>
       ) : null}
 
@@ -751,6 +828,8 @@ export function SurveyFormDetailPage() {
             loading={isAssignmentsLoading}
             error={assignmentsError}
             onRetry={loadAssignments}
+            onPublishForm={handlePublishForm}
+            isPublishing={isPublishing}
             onAssignmentsSaved={(updatedAssignments) => {
               setAssignments(updatedAssignments)
               setForm((prev) =>

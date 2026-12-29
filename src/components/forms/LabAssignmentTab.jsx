@@ -22,6 +22,8 @@ export default function LabAssignmentTab({
   loading,
   error,
   onRetry,
+  onPublishForm,
+  isPublishing = false,
   onAssignmentsSaved,
 }) {
   const { canAssignForms } = usePermissions()
@@ -194,8 +196,21 @@ export default function LabAssignmentTab({
         </div>
       ) : !isActiveForm ? (
         <div className="lab-assign-notice lab-assign-notice--warn" role="status">
-          Only <strong>ACTIVE</strong> survey forms can be assigned to labs. This form is currently{' '}
-          <strong>{form?.status || 'UNKNOWN'}</strong>.
+          <span>
+            Only <strong>ACTIVE</strong> survey forms can be assigned to labs. This form is currently{' '}
+            <strong>{form?.status || 'UNKNOWN'}</strong>.
+          </span>
+          {form?.status === 'DRAFT' && onPublishForm ? (
+            <button
+              type="button"
+              className="page-action-button page-action-button--primary"
+              style={{ marginLeft: '12px' }}
+              onClick={onPublishForm}
+              disabled={isPublishing}
+            >
+              {isPublishing ? 'Publishing...' : 'Publish form'}
+            </button>
+          ) : null}
         </div>
       ) : null}
 
