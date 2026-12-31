@@ -122,6 +122,21 @@ const ICON_PATHS = {
       <path d="M16 3.13A4 4 0 0 1 16 10.87" />
     </>
   ),
+  respond: (
+    <>
+      <rect x="5" y="3" width="14" height="18" rx="2" />
+      <path d="M9 8H15" />
+      <path d="M9 12H15" />
+      <path d="M9 16H13" />
+    </>
+  ),
+  master: (
+    <>
+      <ellipse cx="12" cy="5" rx="8" ry="3" />
+      <path d="M4 5V19C4 20.66 7.58 22 12 22S20 20.66 20 19V5" />
+      <path d="M4 12C4 13.66 7.58 15 12 15S20 13.66 20 12" />
+    </>
+  ),
 }
 
 /**

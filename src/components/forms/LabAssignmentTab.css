@@ -152,8 +152,8 @@
 }
 
 .lab-assign-code {
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--text-primary);
 }
 
@@ -179,4 +179,60 @@
   background: var(--bg-app);
   color: var(--text-secondary);
   border: 1px solid var(--border-color);
+}
+
+.lab-assign-count-label {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.lab-assign-quick-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lab-assign-sm-btn {
+  padding: 5px 10px;
+  font-size: 12px;
+}
+
+.lab-assign-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+  gap: 10px 14px;
+  padding: 6px 0;
+}
+
+.lab-assign-check-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.lab-assign-check-item.is-disabled {
+  cursor: default;
+  opacity: 0.75;
+}
+
+.lab-assign-meta-note {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.lab-assign-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.lab-assign-footer .page-action-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }

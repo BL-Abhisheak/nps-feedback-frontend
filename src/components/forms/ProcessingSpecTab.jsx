@@ -2,6 +2,17 @@ import { useEffect, useMemo, useState } from 'react'
 import { saveProcessingSpec } from '../../services/surveyFormService'
 import './ProcessingSpecTab.css'
 
+const TYPE_LABELS = {
+  EMAIL: 'Email',
+  SHORT_TEXT: 'Short answer',
+  PARAGRAPH: 'Paragraph',
+  MCQ: 'Multiple choice',
+  CHECKBOX: 'Checkboxes',
+  DROPDOWN: 'Dropdown',
+  LINEAR_SCALE: 'Linear scale',
+  GRID: 'Multiple-choice grid',
+}
+
 function questionKeyOf(q) {
   return String(q.formQuestionId ?? q.questionId ?? q.code)
 }
@@ -20,9 +31,12 @@ function findMatchingField(fields, question) {
 
 function buildInitialRuleState(spec, questions) {
   const byKey = {}
+  const hasSavedFields = Array.isArray(spec?.fields) && spec.fields.length > 0
+
   questions.forEach((q) => {
     const key = questionKeyOf(q)
     const field = findMatchingField(spec?.fields, q)
+    const hasField = Boolean(field)
     const process = Array.isArray(field?.process) ? field.process : []
 
     const npsRule = process.find((r) => r.compute === 'nps')
@@ -34,18 +48,29 @@ function buildInitialRuleState(spec, questions) {
 
     const scaleMin = q.scaleConfig?.min ?? 0
     const scaleMax = q.scaleConfig?.max ?? 10
+    const defaultCountGtX = scaleMax >= 10 ? 8 : Math.max(scaleMin, scaleMax - 1)
+    const firstGridCol = Array.isArray(q.gridColumns) ? (q.gridColumns[0]?.label ?? '') : ''
+
+    // If no saved spec exists yet for this question, initialize with prototype defaults.
+    const useDefaults = !hasField && (!hasSavedFields || q.type !== 'EMAIL')
 
     byKey[key] = {
-      nps: Boolean(npsRule),
+      nps: hasField ? Boolean(npsRule) : Boolean(useDefaults && q.type === 'LINEAR_SCALE' && q.nps),
       detractorMax: npsRule?.detractorMax ?? Math.min(6, scaleMax - 1),
       promoterMin: npsRule?.promoterMin ?? Math.min(9, scaleMax),
-      mean: Boolean(meanRule),
-      countGt: Boolean(countGtRule),
-      countGtX: countGtRule?.x ?? Math.max(scaleMin, scaleMax - 1),
-      distribution: Boolean(distRule),
-      percentPerRow: Boolean(gridRule),
-      percentPerRowValue: gridRule?.value ?? '',
-      aiSummarize: Boolean(aiRule),
+      mean: hasField ? Boolean(meanRule) : Boolean(useDefaults && q.type === 'LINEAR_SCALE' && !q.nps),
+      countGt: hasField ? Boolean(countGtRule) : false,
+      countGtX: countGtRule?.x ?? defaultCountGtX,
+      distribution: hasField
+        ? Boolean(distRule)
+        : Boolean(
+            useDefaults && (q.type === 'MCQ' || q.type === 'CHECKBOX' || q.type === 'DROPDOWN'),
+          ),
+      percentPerRow: hasField ? Boolean(gridRule) : Boolean(useDefaults && q.type === 'GRID'),
+      percentPerRowValue: gridRule?.value ?? (useDefaults && q.type === 'GRID' ? firstGridCol : ''),
+      aiSummarize: hasField
+        ? Boolean(aiRule)
+        : Boolean(useDefaults && (q.type === 'PARAGRAPH' || q.type === 'SHORT_TEXT')),
     }
   })
   return byKey
@@ -122,6 +147,8 @@ export function ProcessingSpecTab({
   error,
   onReload,
   onSpecSaved,
+  onLiveSpecChange,
+  hideFooterSave = false,
 }) {
   const isReadOnly = formStatus === 'RETIRED'
   const [formCode, setFormCode] = useState('')
@@ -157,6 +184,19 @@ export function ProcessingSpecTab({
       setRawJsonError('')
     }
   }, [formattedJson, isRawJsonMode])
+
+  useEffect(() => {
+    if (!onLiveSpecChange) return
+    if (isRawJsonMode) {
+      try {
+        onLiveSpecChange(JSON.parse(rawJsonText))
+        return
+      } catch {
+        // Fall back to livePayload while raw JSON is being edited
+      }
+    }
+    onLiveSpecChange(livePayload)
+  }, [isRawJsonMode, livePayload, onLiveSpecChange, rawJsonText])
 
   const updateQuestionRule = (qKey, patch) => {
     setSaveNotice('')
@@ -284,35 +324,6 @@ export function ProcessingSpecTab({
 
   return (
     <div className="processing-tab">
-      <div className="form-preview-toolbar">
-        <div>
-          <h2 className="create-form-section-title">Processing spec &amp; JSON view</h2>
-          <p className="form-preview-subtitle">
-            Configure how responses are aggregated (NPS, mean, distribution, AI summary) and inspect the JSON spec.
-          </p>
-        </div>
-        <div className="form-detail-actions">
-          {!isReadOnly && questions.length > 0 ? (
-            <button
-              type="button"
-              className="page-action-button page-action-button--secondary"
-              onClick={handleAutoFillDefaults}
-              disabled={isSaving}
-            >
-              Auto-fill defaults
-            </button>
-          ) : null}
-          <button
-            type="button"
-            className="page-action-button page-action-button--primary"
-            onClick={handleSave}
-            disabled={isReadOnly || isSaving || questions.length === 0}
-          >
-            {isSaving ? 'Saving...' : 'Save processing spec'}
-          </button>
-        </div>
-      </div>
-
       {saveNotice ? (
         <div className="create-form-info-banner" role="status">
           {saveNotice}
@@ -327,52 +338,28 @@ export function ProcessingSpecTab({
 
       {questions.length === 0 ? (
         <p className="survey-state-text">
-          No questions are mapped to this form yet. Map questions first to configure processing rules.
+          No questions are mapped to this form yet. Add questions on the left to configure processing rules.
         </p>
       ) : (
-        <div className="processing-layout">
-          <div className="processing-editor">
-            <div className="create-form-field">
-              <label className="create-form-label" htmlFor="processing-form-code">
-                Form code (optional)
-              </label>
-              <input
-                id="processing-form-code"
-                type="text"
-                className="create-form-control"
-                maxLength={100}
-                placeholder="e.g. FEL_SEM5_FEEDBACK"
-                value={formCode}
-                onChange={(e) => {
-                  setSaveNotice('')
-                  setFormCode(e.target.value)
-                }}
-                disabled={isReadOnly || isSaving}
-              />
-            </div>
+        <>
+          <div className="processing-compact-list">
+            {questions.map((q) => {
+              const qKey = questionKeyOf(q)
+              const state = ruleState[qKey] ?? {}
+              const scaleMin = q.scaleConfig?.min ?? 0
+              const scaleMax = q.scaleConfig?.max ?? 10
+              const typeLabel = TYPE_LABELS[q.type] || q.type
 
-            <div className="processing-question-list">
-              {questions.map((q, index) => {
-                const qKey = questionKeyOf(q)
-                const state = ruleState[qKey] ?? {}
-                const scaleMin = q.scaleConfig?.min ?? 0
-                const scaleMax = q.scaleConfig?.max ?? 10
-                const gridColumns = Array.isArray(q.gridColumns) ? q.gridColumns : []
+              return (
+                <div key={qKey} className="processing-row">
+                  <div className="processing-row-head">
+                    <strong>{q.text}</strong>
+                    <span className="form-detail-chip">{typeLabel}</span>
+                  </div>
 
-                return (
-                  <div key={qKey} className="processing-question-card">
-                    <div className="processing-question-head">
-                      <span className="processing-question-title">
-                        {index + 1}. {q.text}
-                      </span>
-                      <div className="processing-question-badges">
-                        {q.code ? <span className="form-detail-chip">{q.code}</span> : null}
-                        <span className="form-detail-chip">{q.type}</span>
-                      </div>
-                    </div>
-
+                  <div className="processing-rules-inline">
                     {q.type === 'LINEAR_SCALE' ? (
-                      <div className="processing-rules">
+                      <>
                         <label className="processing-rule-toggle">
                           <input
                             type="checkbox"
@@ -380,39 +367,8 @@ export function ProcessingSpecTab({
                             onChange={(e) => updateQuestionRule(qKey, { nps: e.target.checked })}
                             disabled={isReadOnly || isSaving}
                           />
-                          <span>Compute NPS</span>
+                          <span>NPS score</span>
                         </label>
-                        {state.nps ? (
-                          <div className="processing-rule-params">
-                            <label className="processing-param">
-                              <span>Detractor max</span>
-                              <input
-                                type="number"
-                                min={scaleMin}
-                                max={scaleMax}
-                                value={state.detractorMax}
-                                onChange={(e) =>
-                                  updateQuestionRule(qKey, { detractorMax: e.target.value })
-                                }
-                                disabled={isReadOnly || isSaving}
-                              />
-                            </label>
-                            <label className="processing-param">
-                              <span>Promoter min</span>
-                              <input
-                                type="number"
-                                min={scaleMin}
-                                max={scaleMax}
-                                value={state.promoterMin}
-                                onChange={(e) =>
-                                  updateQuestionRule(qKey, { promoterMin: e.target.value })
-                                }
-                                disabled={isReadOnly || isSaving}
-                              />
-                            </label>
-                          </div>
-                        ) : null}
-
                         <label className="processing-rule-toggle">
                           <input
                             type="checkbox"
@@ -420,173 +376,102 @@ export function ProcessingSpecTab({
                             onChange={(e) => updateQuestionRule(qKey, { mean: e.target.checked })}
                             disabled={isReadOnly || isSaving}
                           />
-                          <span>Compute mean</span>
+                          <span>Mean</span>
                         </label>
-
                         <label className="processing-rule-toggle">
                           <input
                             type="checkbox"
                             checked={Boolean(state.countGt)}
-                            onChange={(e) => updateQuestionRule(qKey, { countGt: e.target.checked })}
+                            onChange={(e) =>
+                              updateQuestionRule(qKey, { countGt: e.target.checked })
+                            }
                             disabled={isReadOnly || isSaving}
                           />
-                          <span>Compute count_gt (score &gt; x)</span>
+                          <span>Count greater than</span>
+                          <input
+                            type="number"
+                            className="processing-inline-input"
+                            min={scaleMin}
+                            max={scaleMax}
+                            value={state.countGtX ?? 8}
+                            onChange={(e) =>
+                              updateQuestionRule(qKey, {
+                                countGtX: e.target.value,
+                                countGt: true,
+                              })
+                            }
+                            disabled={isReadOnly || isSaving}
+                            aria-label={`Count greater than threshold for ${q.text}`}
+                          />
                         </label>
-                        {state.countGt ? (
-                          <div className="processing-rule-params">
-                            <label className="processing-param">
-                              <span>Threshold x ({scaleMin}–{scaleMax})</span>
-                              <input
-                                type="number"
-                                min={scaleMin}
-                                max={scaleMax}
-                                value={state.countGtX}
-                                onChange={(e) =>
-                                  updateQuestionRule(qKey, { countGtX: e.target.value })
-                                }
-                                disabled={isReadOnly || isSaving}
-                              />
-                            </label>
-                          </div>
-                        ) : null}
-                      </div>
+                      </>
                     ) : q.type === 'MCQ' || q.type === 'CHECKBOX' || q.type === 'DROPDOWN' ? (
-                      <div className="processing-rules">
-                        <label className="processing-rule-toggle">
-                          <input
-                            type="checkbox"
-                            checked={Boolean(state.distribution)}
-                            onChange={(e) =>
-                              updateQuestionRule(qKey, { distribution: e.target.checked })
-                            }
-                            disabled={isReadOnly || isSaving}
-                          />
-                          <span>Compute option distribution</span>
-                        </label>
-                      </div>
+                      <label className="processing-rule-toggle">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(state.distribution)}
+                          onChange={(e) =>
+                            updateQuestionRule(qKey, { distribution: e.target.checked })
+                          }
+                          disabled={isReadOnly || isSaving}
+                        />
+                        <span>Distribution</span>
+                      </label>
                     ) : q.type === 'GRID' ? (
-                      <div className="processing-rules">
-                        <label className="processing-rule-toggle">
-                          <input
-                            type="checkbox"
-                            checked={Boolean(state.percentPerRow)}
-                            onChange={(e) =>
-                              updateQuestionRule(qKey, { percentPerRow: e.target.checked })
-                            }
-                            disabled={isReadOnly || isSaving}
-                          />
-                          <span>Compute percent_per_row</span>
-                        </label>
-                        {state.percentPerRow && gridColumns.length > 0 ? (
-                          <div className="processing-rule-params">
-                            <label className="processing-param processing-param--wide">
-                              <span>Target column (optional)</span>
-                              <select
-                                value={state.percentPerRowValue}
-                                onChange={(e) =>
-                                  updateQuestionRule(qKey, { percentPerRowValue: e.target.value })
-                                }
-                                disabled={isReadOnly || isSaving}
-                              >
-                                <option value="">All columns</option>
-                                {gridColumns.map((col, idx) => (
-                                  <option key={col.optionId ?? idx} value={col.label}>
-                                    {col.label}
-                                  </option>
-                                ))}
-                              </select>
-                            </label>
-                          </div>
-                        ) : null}
-                      </div>
+                      <label className="processing-rule-toggle">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(state.percentPerRow)}
+                          onChange={(e) =>
+                            updateQuestionRule(qKey, { percentPerRow: e.target.checked })
+                          }
+                          disabled={isReadOnly || isSaving}
+                        />
+                        <span>% per row</span>
+                      </label>
                     ) : q.type === 'PARAGRAPH' || q.type === 'SHORT_TEXT' ? (
-                      <div className="processing-rules">
-                        <label className="processing-rule-toggle">
-                          <input
-                            type="checkbox"
-                            checked={Boolean(state.aiSummarize)}
-                            onChange={(e) =>
-                              updateQuestionRule(qKey, { aiSummarize: e.target.checked })
-                            }
-                            disabled={isReadOnly || isSaving}
-                          />
-                          <span>AI summarize responses (ai: &quot;summarize&quot;)</span>
-                        </label>
-                      </div>
+                      <label className="processing-rule-toggle">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(state.aiSummarize)}
+                          onChange={(e) =>
+                            updateQuestionRule(qKey, { aiSummarize: e.target.checked })
+                          }
+                          disabled={isReadOnly || isSaving}
+                        />
+                        <span>AI summary</span>
+                      </label>
                     ) : (
-                      <p className="processing-muted-note">
-                        Identifier field — no aggregation or AI rules apply.
-                      </p>
+                      <span className="processing-muted-note">
+                        Identifies the respondent; not analysed.
+                      </span>
                     )}
                   </div>
-                )
-              })}
-            </div>
+                </div>
+              )
+            })}
+
+            <p className="processing-muted-note">
+              AI summaries call the same AI API the current system uses.
+            </p>
           </div>
 
-          <aside className="processing-json-panel" aria-label="Processing spec JSON">
-            <div className="processing-json-header">
-              <strong>JSON view</strong>
-              <div className="processing-json-actions">
-                {!isReadOnly ? (
-                  <button
-                    type="button"
-                    className="processing-json-btn"
-                    onClick={() => {
-                      if (isRawJsonMode) {
-                        handleApplyRawJson()
-                      } else {
-                        setRawJsonText(formattedJson)
-                        setIsRawJsonMode(true)
-                      }
-                    }}
-                  >
-                    {isRawJsonMode ? 'Apply JSON' : 'Edit JSON'}
-                  </button>
-                ) : null}
-                {isRawJsonMode ? (
-                  <button
-                    type="button"
-                    className="processing-json-btn"
-                    onClick={() => {
-                      setIsRawJsonMode(false)
-                      setRawJsonError('')
-                    }}
-                  >
-                    Cancel
-                  </button>
-                ) : null}
-                <button
-                  type="button"
-                  className="processing-json-btn"
-                  onClick={handleCopyJson}
-                >
-                  {copied ? 'Copied!' : 'Copy JSON'}
-                </button>
-              </div>
+          {!isReadOnly && !hideFooterSave ? (
+            <div className="processing-footer-bar">
+              <span className="processing-muted-note">
+                Rules update the JSON tab live and save with the form.
+              </span>
+              <button
+                type="button"
+                className="page-action-button page-action-button--secondary"
+                onClick={handleSave}
+                disabled={isSaving || questions.length === 0}
+              >
+                {isSaving ? 'Saving...' : 'Save processing spec'}
+              </button>
             </div>
-
-            {rawJsonError ? (
-              <p className="create-form-submit-error" role="alert">
-                {rawJsonError}
-              </p>
-            ) : null}
-
-            {isRawJsonMode ? (
-              <textarea
-                className="processing-json-editor"
-                value={rawJsonText}
-                onChange={(e) => setRawJsonText(e.target.value)}
-                spellCheck={false}
-                aria-label="Edit processing spec JSON"
-              />
-            ) : (
-              <pre className="processing-json-pre">
-                <code>{formattedJson}</code>
-              </pre>
-            )}
-          </aside>
-        </div>
+          ) : null}
+        </>
       )}
     </div>
   )

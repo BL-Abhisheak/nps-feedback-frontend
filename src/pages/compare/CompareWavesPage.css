@@ -1,0 +1,146 @@
+.compare-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.compare-backend-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.compare-empty-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.compare-selector-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (max-width: 860px) {
+  .compare-selector-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.compare-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (max-width: 720px) {
+  .compare-kpi-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.compare-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .compare-two-col {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.compare-coverage-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.compare-coverage-row {
+  padding: 10px 0;
+  border-bottom: 1px dashed var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.compare-coverage-row:last-child {
+  border-bottom: 0;
+}
+
+.compare-coverage-label {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.compare-coverage-values {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+}
+
+.compare-muted {
+  color: var(--color-text-secondary);
+}
+
+.compare-delta-up {
+  color: #15803d;
+  font-weight: 600;
+}
+
+.compare-delta-down {
+  color: #b91c1c;
+  font-weight: 600;
+}
+
+.compare-nps--prom {
+  color: #15803d;
+  font-weight: 700;
+}
+
+.compare-nps--pass {
+  color: #b45309;
+  font-weight: 700;
+}
+
+.compare-nps--det {
+  color: #b91c1c;
+  font-weight: 700;
+}
+
+.compare-heat-cell.compare-nps--prom {
+  background-color: #ecfdf5;
+}
+
+.compare-heat-cell.compare-nps--pass {
+  background-color: #fffbeb;
+}
+
+.compare-heat-cell.compare-nps--det {
+  background-color: #fef2f2;
+}
+
+.compare-ai-box {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  background-color: var(--color-surface-subtle);
+}
+
+.compare-ai-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-brand);
+  margin-bottom: 6px;
+}
+
+.compare-ai-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-text-body);
+}

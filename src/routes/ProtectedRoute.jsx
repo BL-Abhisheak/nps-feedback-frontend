@@ -8,7 +8,7 @@ import { usePermissions } from '../hooks/usePermissions'
  */
 export function ProtectedRoute({ allowedRoles, children }) {
   const { isAuthenticated, isInitializing } = useAuth()
-  const { hasRole } = usePermissions()
+  const { hasRole, defaultRoute, isSuperAdmin } = usePermissions()
 
   if (isInitializing) {
     return (
@@ -40,8 +40,8 @@ export function ProtectedRoute({ allowedRoles, children }) {
         <p className="survey-state-text" style={{ margin: '0 0 16px' }}>
           You do not have permission to view this page.
         </p>
-        <Link to="/dashboard" className="survey-retry-button">
-          Back to Dashboard
+        <Link to={defaultRoute} className="survey-retry-button">
+          {isSuperAdmin ? 'Back to Admin users' : 'Back to Dashboard'}
         </Link>
       </section>
     )

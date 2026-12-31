@@ -38,7 +38,7 @@ export function AdminUserModal({
 
   function handleRoleChange(nextRole) {
     setRole(nextRole)
-    if (nextRole === 'SUPER_ADMIN') {
+    if (nextRole !== 'COE_ADMIN') {
       setCoeId('')
       setFieldErrors((prev) => ({ ...prev, coeId: '' }))
     }
@@ -200,6 +200,7 @@ export function AdminUserModal({
                 disabled={saving}
               >
                 <option value="COE_ADMIN">CoE Admin</option>
+                <option value="SURVEY_ADMIN">Survey Admin</option>
                 <option value="SUPER_ADMIN">Super Admin</option>
               </select>
             </div>
@@ -210,15 +211,15 @@ export function AdminUserModal({
                 id="admin-user-coe"
                 type="number"
                 min="1"
-                value={role === 'SUPER_ADMIN' ? '' : coeId}
+                value={role !== 'COE_ADMIN' ? '' : coeId}
                 onChange={(event) => {
                   setCoeId(event.target.value)
                   if (fieldErrors.coeId) {
                     setFieldErrors((prev) => ({ ...prev, coeId: '' }))
                   }
                 }}
-                placeholder={role === 'SUPER_ADMIN' ? 'Global (null)' : '101'}
-                disabled={saving || role === 'SUPER_ADMIN'}
+                placeholder={role !== 'COE_ADMIN' ? 'Global (null)' : '101'}
+                disabled={saving || role !== 'COE_ADMIN'}
               />
               {fieldErrors.coeId ? (
                 <p className="users-field-error" role="alert">

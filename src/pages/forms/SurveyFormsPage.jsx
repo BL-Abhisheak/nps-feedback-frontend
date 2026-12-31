@@ -3,7 +3,35 @@ import { Link, useNavigate } from 'react-router-dom'
 import { PageHeader } from '../../components/common/PageHeader'
 import { usePermissions } from '../../hooks/usePermissions'
 import { fetchSurveyFormScopes } from '../../services/surveyFormService'
+import { listFormWaves } from '../../services/waveService'
 import './SurveyFormsPage.css'
+
+function getWaveChipTone(status) {
+  const upper = String(status || '').toUpperCase()
+  if (upper === 'ACTIVE' || upper === 'OPEN') return 'active'
+  if (upper === 'ON_HOLD' || upper === 'DRAFT') return 'held'
+  return 'closed'
+}
+
+function getScopeLatestNps(waves) {
+  if (!Array.isArray(waves) || waves.length === 0) return null
+  for (let i = waves.length - 1; i >= 0; i -= 1) {
+    const wave = waves[i]
+    if (wave?.nps !== null && wave?.nps !== undefined && !Number.isNaN(Number(wave.nps))) {
+      return Number(wave.nps)
+    }
+    const responses = Array.isArray(wave?.responses) ? wave.responses : []
+    const scores = responses
+      .map((item) => Number(item?.npsScore))
+      .filter((score) => !Number.isNaN(score))
+    if (scores.length > 0) {
+      const promoters = scores.filter((s) => s >= 9).length
+      const detractors = scores.filter((s) => s <= 6).length
+      return Math.round(((promoters - detractors) / scores.length) * 100)
+    }
+  }
+  return null
+}
 
 function formatNpsScore(score) {
   if (score === null || score === undefined) {
@@ -26,25 +54,32 @@ function getNpsClassName(score) {
   return 'survey-nps--positive'
 }
 
-const FORM_STATUS_LABELS = {
-  DRAFT: 'Draft',
-  ACTIVE: 'Active',
-  RETIRED: 'Retired',
-}
-
 function getFormStatusInfo(form) {
   if (!form) return null
 
   const count = Number(form.assignedLabCount ?? 0)
-  const statusLabel = FORM_STATUS_LABELS[form.status] ?? form.status
-  const labsLabel =
-    count > 0
-      ? `${count} ${count === 1 ? 'lab' : 'labs'} assigned`
-      : 'no labs assigned'
+  if (form.status === 'RETIRED') {
+    return {
+      tone: 'amber',
+      label: 'Retired',
+    }
+  }
+  if (count > 0) {
+    return {
+      tone: 'green',
+      label: `Assigned to ${count} ${count === 1 ? 'lab' : 'labs'}`,
+    }
+  }
+  if (form.status === 'ACTIVE') {
+    return {
+      tone: 'amber',
+      label: 'Awaiting lab assignment',
+    }
+  }
 
   return {
-    tone: form.status === 'ACTIVE' || count > 0 ? 'green' : 'amber',
-    label: `${statusLabel} · ${labsLabel}`,
+    tone: 'amber',
+    label: 'Draft form',
   }
 }
 
@@ -125,7 +160,7 @@ export function SurveyFormsPage() {
         >
           CoE Admin view: scoped to your CoE
           {userCoeId ? ` (#${userCoeId})` : ''}. You can view forms, but only a
-          Super Admin can assign forms to labs.
+          Survey Admin can assign forms to labs.
         </div>
       ) : null}
 
@@ -203,10 +238,23 @@ export function SurveyFormsPage() {
                   <tbody>
                     {group.scopes.map((scope) => {
                       const statusInfo = getFormStatusInfo(scope.form)
-                      const formattedNps = formatNpsScore(scope.latestNps)
+                      const scopeWaves = scope.form?.id
+                        ? listFormWaves(scope.form.id)
+                        : scope.waves || []
+                      const computedNps =
+                        getScopeLatestNps(scopeWaves) ?? scope.latestNps
+                      const formattedNps = formatNpsScore(computedNps)
 
                       return (
-                        <tr key={scope.scopeId}>
+                        <tr
+                          key={scope.scopeId}
+                          className={scope.form ? 'survey-row--clickable' : undefined}
+                          onClick={
+                            scope.form
+                              ? () => navigate(`/survey-forms/${scope.form.id}`)
+                              : undefined
+                          }
+                        >
                           <td className="survey-cell-strong">
                             {scope.labType}
                           </td>
@@ -225,6 +273,7 @@ export function SurveyFormsPage() {
                                 <Link
                                   to={`/survey-forms/${scope.form.id}`}
                                   className="survey-form-link"
+                                  onClick={(event) => event.stopPropagation()}
                                 >
                                   <strong>{scope.form.name}</strong>
                                 </Link>{' '}
@@ -250,23 +299,37 @@ export function SurveyFormsPage() {
                             ) : null}
                           </td>
                           <td>
-                            {scope.waves.length > 0 ? (
+                            {scopeWaves.length > 0 ? (
                               <div className="survey-waves-list">
-                                {scope.waves.map((wave) => (
-                                  <span
-                                    key={wave.code}
-                                    className={`survey-wave-chip survey-wave-chip--${wave.status || 'closed'}`}
-                                  >
-                                    {wave.code}
-                                  </span>
-                                ))}
+                                {scopeWaves.map((wave, idx) => {
+                                  const waveCode =
+                                    wave.code || `W${wave.waveNumber || idx + 1}`
+                                  return wave.id && scope.form?.id ? (
+                                    <Link
+                                      key={wave.id || waveCode}
+                                      to={`/survey-forms/${scope.form.id}/waves/${wave.id}`}
+                                      className={`survey-wave-chip survey-wave-chip--${getWaveChipTone(wave.status)}`}
+                                      onClick={(event) => event.stopPropagation()}
+                                      title={`${wave.label || waveCode} (${wave.status})`}
+                                    >
+                                      {waveCode}
+                                    </Link>
+                                  ) : (
+                                    <span
+                                      key={waveCode}
+                                      className={`survey-wave-chip survey-wave-chip--${getWaveChipTone(wave.status)}`}
+                                    >
+                                      {waveCode}
+                                    </span>
+                                  )
+                                })}
                               </div>
                             ) : (
                               <span className="survey-dash">–</span>
                             )}
                           </td>
                           <td
-                            className={`survey-col-numeric ${getNpsClassName(scope.latestNps)}`}
+                            className={`survey-col-numeric ${getNpsClassName(computedNps)}`}
                           >
                             {formattedNps !== null ? (
                               <span className="survey-nps-value">
@@ -281,25 +344,19 @@ export function SurveyFormsPage() {
                               <button
                                 type="button"
                                 className="survey-create-row-button"
-                                onClick={() =>
+                                onClick={(event) => {
+                                  event.stopPropagation()
                                   openCreateForScope({
                                     coeId: group.coeId,
                                     labTypeId: scope.labTypeId,
                                     academicYearId: scope.academicYearId,
                                     semesterId: scope.semesterId,
                                   })
-                                }
+                                }}
                               >
                                 Create form
                               </button>
-                            ) : (
-                              <Link
-                                to={`/survey-forms/${scope.form.id}`}
-                                className="survey-create-row-button"
-                              >
-                                Open
-                              </Link>
-                            )}
+                            ) : null}
                           </td>
                         </tr>
                       )

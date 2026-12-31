@@ -1,180 +1,78 @@
 .processing-tab {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-}
-
-.processing-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr);
-  gap: 16px;
-  align-items: start;
-}
-
-@media (max-width: 960px) {
-  .processing-layout {
-    grid-template-columns: 1fr;
-  }
-}
-
-.processing-editor {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.processing-question-list {
-  display: flex;
-  flex-direction: column;
   gap: 12px;
 }
 
-.processing-question-card {
-  padding: 14px 16px;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--color-border);
-  background-color: var(--color-surface-subtle);
+.processing-compact-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
+  max-height: 620px;
+  overflow-y: auto;
+  padding-right: 4px;
 }
 
-.processing-question-head {
+.processing-row {
+  border-bottom: 1px solid var(--color-border);
+  padding-bottom: 10px;
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 6px;
 }
 
-.processing-question-title {
-  font-size: 14px;
-  font-weight: 600;
+.processing-row-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
   color: var(--color-text-primary);
 }
 
-.processing-question-badges {
+.processing-rules-inline {
   display: flex;
-  gap: 6px;
   flex-wrap: wrap;
-}
-
-.processing-rules {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  align-items: center;
+  gap: 14px;
 }
 
 .processing-rule-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   font-size: 13px;
   color: var(--color-text-body);
   cursor: pointer;
 }
 
-.processing-rule-toggle input {
+.processing-rule-toggle input[type='checkbox'] {
   accent-color: var(--color-brand);
   width: 15px;
   height: 15px;
 }
 
-.processing-rule-params {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  padding-left: 23px;
-}
-
-.processing-param {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 12px;
-  color: var(--color-text-secondary);
-}
-
-.processing-param input,
-.processing-param select {
-  width: 110px;
-  padding: 5px 8px;
-  border: 1px solid var(--color-input-border);
-  border-radius: var(--radius-sm);
-  background-color: var(--color-surface);
-  font: inherit;
+.processing-inline-input {
+  width: 64px;
+  padding: 3px 6px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-strong);
   font-size: 13px;
-  color: var(--color-text-body);
+  color: var(--color-text-primary);
+  background-color: var(--color-surface);
 }
 
-.processing-param--wide select {
-  width: 210px;
+.processing-footer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 4px;
 }
 
 .processing-muted-note {
   margin: 0;
   font-size: 12px;
   color: var(--color-text-muted);
-}
-
-.processing-json-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 14px;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--color-border);
-  background-color: #0f172a;
-  color: #e2e8f0;
-}
-
-.processing-json-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-  font-size: 13px;
-}
-
-.processing-json-actions {
-  display: flex;
-  gap: 6px;
-}
-
-.processing-json-btn {
-  padding: 4px 10px;
-  border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  background-color: rgba(255, 255, 255, 0.08);
-  color: #f8fafc;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.processing-json-btn:hover {
-  background-color: rgba(255, 255, 255, 0.16);
-}
-
-.processing-json-pre,
-.processing-json-editor {
-  margin: 0;
-  padding: 10px;
-  border-radius: var(--radius-sm);
-  background-color: #020617;
-  color: #e2e8f0;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 12px;
-  line-height: 1.5;
-  overflow: auto;
-  max-height: 460px;
-}
-
-.processing-json-editor {
-  width: 100%;
-  min-height: 360px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  resize: vertical;
 }

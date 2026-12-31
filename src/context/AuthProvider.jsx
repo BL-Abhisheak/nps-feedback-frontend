@@ -20,6 +20,7 @@ let initialSessionPromise = null
 function formatRoleLabel(role, fallbackLabel) {
   if (fallbackLabel) return fallbackLabel
   if (role === 'SUPER_ADMIN') return 'Super Admin'
+  if (role === 'SURVEY_ADMIN') return 'Survey Admin'
   if (role === 'COE_ADMIN') return 'CoE Admin'
   return role || 'Authenticated User'
 }

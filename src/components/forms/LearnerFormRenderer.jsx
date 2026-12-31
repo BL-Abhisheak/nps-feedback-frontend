@@ -23,6 +23,7 @@ export function LearnerFormRenderer({
   labCode = '',
   learnerName = '',
   previewMode = false,
+  compact = false,
   onSubmit,
 }) {
   const instanceId = useId()
@@ -407,32 +408,34 @@ export function LearnerFormRenderer({
         </ol>
       )}
 
-      <footer className="learner-form-footer">
-        <div className="learner-form-footer-actions">
-          <button
-            type="submit"
-            className="learner-form-submit"
-            disabled={previewMode || questions.length === 0}
-            aria-disabled={previewMode || questions.length === 0}
-          >
-            Submit feedback
-          </button>
-          {Object.keys(answers).length > 0 ? (
+      {!compact ? (
+        <footer className="learner-form-footer">
+          <div className="learner-form-footer-actions">
             <button
-              type="button"
-              className="learner-form-clear"
-              onClick={() => setAnswers({})}
+              type="submit"
+              className="learner-form-submit"
+              disabled={previewMode || questions.length === 0}
+              aria-disabled={previewMode || questions.length === 0}
             >
-              Clear responses
+              Submit feedback
             </button>
+            {Object.keys(answers).length > 0 ? (
+              <button
+                type="button"
+                className="learner-form-clear"
+                onClick={() => setAnswers({})}
+              >
+                Clear responses
+              </button>
+            ) : null}
+          </div>
+          {previewMode ? (
+            <p className="learner-form-preview-note">
+              Preview mode — submit is disabled so no responses are recorded.
+            </p>
           ) : null}
-        </div>
-        {previewMode ? (
-          <p className="learner-form-preview-note">
-            Preview mode — submit is disabled so no responses are recorded.
-          </p>
-        ) : null}
-      </footer>
+        </footer>
+      ) : null}
     </form>
   )
 }

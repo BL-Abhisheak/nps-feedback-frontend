@@ -445,6 +445,46 @@ export async function fetchSurveyForm(formId) {
   return toForm(response.data);
 }
 
+const QUESTION_TYPE_LABELS = {
+  LINEAR_SCALE: "Linear scale",
+  PARAGRAPH: "Paragraph",
+  SHORT_TEXT: "Short text",
+  EMAIL: "Email",
+  MCQ: "Multiple choice",
+  CHECKBOX: "Checkboxes",
+  DROPDOWN: "Dropdown",
+  GRID: "Multiple-choice grid",
+};
+
+function normalizeFormQuestion(item) {
+  const type = item.type ?? "SHORT_TEXT";
+  return {
+    formQuestionId: item.formQuestionId ?? null,
+    formId: item.formId ?? null,
+    questionId: item.questionId ?? item.id ?? null,
+    parentFormQuestionId: item.parentFormQuestionId ?? null,
+    bankId: item.bankId ?? null,
+    code: item.code ?? "",
+    originalText: item.originalText ?? item.effectiveText ?? "",
+    rewordedText: item.rewordedText ?? "",
+    effectiveText: item.effectiveText ?? item.rewordedText ?? item.originalText ?? "",
+    type,
+    typeLabel: QUESTION_TYPE_LABELS[type] ?? type,
+    nps: Boolean(item.nps),
+    sortOrder: item.sortOrder ?? 0,
+    isRequired: item.isRequired ?? true,
+  };
+}
+
+/**
+ * Fetches the ordered questions mapped to a survey form.
+ * Endpoint: GET /forms/{formId}/questions
+ */
+export async function fetchFormQuestions(formId) {
+  const data = await getData(`/forms/${formId}/questions`);
+  return Array.isArray(data) ? data.map(normalizeFormQuestion) : [];
+}
+
 /**
  * Replaces the ordered questions mapped to a survey form.
  * Endpoint: PUT /forms/{formId}/questions
@@ -460,7 +500,9 @@ export async function saveFormQuestions(formId, questions) {
       })),
     },
   });
-  return Array.isArray(response?.data) ? response.data : [];
+  return Array.isArray(response?.data)
+    ? response.data.map(normalizeFormQuestion)
+    : [];
 }
 
 /**
@@ -471,6 +513,8 @@ export async function fetchSurveyFormRenderPayload(formId) {
   const response = await apiRequest(`/forms/${formId}/render`);
   return response?.data ?? response;
 }
+
+export const fetchFormRender = fetchSurveyFormRenderPayload;
 
 /** Updates the name and/or description of a form. */
 export async function updateSurveyForm(formId, changes) {
