@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   fetchBankQuestions,
   fetchFormRender,
@@ -19,6 +19,11 @@ export function FormQuestionsTab({ form, initialQuestions, onSaved }) {
   const [isSaving, setIsSaving] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+
+  useEffect(() => {
+    setRows(initialQuestions)
+    setIsDirty(false)
+  }, [initialQuestions])
 
   const [banks, setBanks] = useState(null)
   const [bankId, setBankId] = useState('')

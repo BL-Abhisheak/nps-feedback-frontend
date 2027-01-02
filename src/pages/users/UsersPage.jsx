@@ -11,7 +11,9 @@ import { AdminUserModal } from './AdminUserModal'
 import './UsersPage.css'
 
 function formatRoleBadge(role) {
-  return role === 'SUPER_ADMIN' ? 'Super Admin' : 'CoE Admin'
+  if (role === 'SUPER_ADMIN') return 'Super Admin'
+  if (role === 'SURVEY_ADMIN') return 'Survey Admin'
+  return 'CoE Admin'
 }
 
 /**
@@ -90,7 +92,7 @@ export function UsersPage() {
     <>
       <PageHeader
         title="Admin users"
-        subtitle="Manage Super Admin and CoE Admin accounts for NPS Studio."
+        subtitle="Manage Super Admin, Survey Admin, and CoE Admin accounts for NPS Studio."
         actions={
           <button
             type="button"
@@ -159,7 +161,6 @@ export function UsersPage() {
                   const isSelf =
                     currentUser?.userId != null &&
                     String(user.userId) === String(currentUser.userId)
-                  const isDeactivateDisabled = !user.isActive || isSelf
 
                   return (
                     <tr key={user.userId}>
@@ -173,7 +174,7 @@ export function UsersPage() {
                       <td>
                         <span
                           className={`users-role-pill ${
-                            user.role === 'SUPER_ADMIN'
+                            user.role === 'SUPER_ADMIN' || user.role === 'SURVEY_ADMIN'
                               ? 'users-role-pill--super'
                               : 'users-role-pill--coe'
                           }`}
@@ -182,7 +183,7 @@ export function UsersPage() {
                         </span>
                       </td>
                       <td>
-                        {user.role === 'SUPER_ADMIN' || user.coeId == null
+                        {user.role !== 'COE_ADMIN' || user.coeId == null
                           ? 'Global'
                           : `CoE #${user.coeId}`}
                       </td>
@@ -209,24 +210,50 @@ export function UsersPage() {
                           >
                             Edit
                           </button>
-                          <button
-                            type="button"
-                            className="users-row-btn users-row-btn--danger"
-                            disabled={isDeactivateDisabled}
-                            title={
-                              isSelf
-                                ? 'You cannot deactivate your own account'
-                                : !user.isActive
-                                  ? 'Account is already inactive'
+                          {user.isActive ? (
+                            <button
+                              type="button"
+                              className="users-row-btn users-row-btn--danger"
+                              disabled={isSelf}
+                              title={
+                                isSelf
+                                  ? 'You cannot deactivate your own account'
                                   : 'Deactivate admin account'
-                            }
-                            onClick={() => {
-                              setDeactivateError('')
-                              setDeactivateTarget(user)
-                            }}
-                          >
-                            Deactivate
-                          </button>
+                              }
+                              onClick={() => {
+                                setDeactivateError('')
+                                setDeactivateTarget(user)
+                              }}
+                            >
+                              Deactivate
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              className="users-row-btn"
+                              title="Reactivate admin account"
+                              onClick={async () => {
+                                setStatusMessage('')
+                                try {
+                                  await updateAdminUser(user.userId, {
+                                    name: user.name,
+                                    email: user.email,
+                                    role: user.role,
+                                    coeId: user.coeId,
+                                    isActive: true,
+                                  })
+                                  setStatusMessage(`Activated ${user.name}'s account.`)
+                                  await loadUsers()
+                                } catch (err) {
+                                  setStatusMessage(
+                                    err?.message || `Failed to activate ${user.name}.`,
+                                  )
+                                }
+                              }}
+                            >
+                              Activate
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -237,6 +264,47 @@ export function UsersPage() {
           </div>
         </section>
       )}
+
+      <section
+        className="users-table-card"
+        style={{ marginTop: '16px', padding: '16px 20px' }}
+        aria-label="Role and module permissions"
+      >
+        <h2 style={{ margin: '0 0 4px', fontSize: '15px', fontWeight: 700, color: '#0f172a' }}>
+          Role &amp; module access control (RBAC)
+        </h2>
+        <p style={{ margin: '0 0 12px', fontSize: '13px', color: '#475569' }}>
+          Permissions enforced across routes and API endpoints by assigned role.
+        </p>
+        <div className="users-table-scroll">
+          <table className="users-table">
+            <thead>
+              <tr>
+                <th scope="col">ROLE</th>
+                <th scope="col">SCOPE</th>
+                <th scope="col">MODULE ACCESS</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td className="users-cell-strong">Super Admin</td>
+                <td>System-level</td>
+                <td>Admin User Management (`/users`), role assignment, activate/deactivate accounts</td>
+              </tr>
+              <tr>
+                <td className="users-cell-strong">Survey Admin</td>
+                <td>Global (all CoEs &amp; batches)</td>
+                <td>Survey creation, Question banks, CoE &amp; lab assignment, Wave scheduling &amp; reminders, Reports, Compare waves</td>
+              </tr>
+              <tr>
+                <td className="users-cell-strong">CoE Admin</td>
+                <td>Scoped to assigned CoE</td>
+                <td>View CoE surveys, manage CoE question banks, monitor wave progress, Reports &amp; Compare waves</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
 
       {modalState.open ? (
         <AdminUserModal

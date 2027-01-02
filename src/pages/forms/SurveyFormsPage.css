@@ -274,3 +274,11 @@ a.survey-create-row-button {
   text-decoration: none;
 }
 
+.survey-row--clickable {
+  cursor: pointer;
+}
+
+.survey-row--clickable:hover td {
+  background-color: var(--color-surface-subtle);
+}
+

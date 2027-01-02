@@ -7,11 +7,13 @@ function formatAssignedAt(isoString) {
   if (!isoString) return ''
   const date = new Date(isoString)
   if (Number.isNaN(date.getTime())) return ''
-  return date.toLocaleDateString(undefined, {
-    year: 'numeric',
-    month: 'short',
+  const dayMonth = date.toLocaleDateString('en-IN', {
     day: 'numeric',
+    month: 'short',
   })
+  const hh = String(date.getHours()).padStart(2, '0')
+  const mm = String(date.getMinutes()).padStart(2, '0')
+  return `${dayMonth}, ${hh}:${mm}`
 }
 
 export default function LabAssignmentTab({
@@ -89,15 +91,55 @@ export default function LabAssignmentTab({
     }, 0)
   }, [labs, selectedSet])
 
-  const handleToggleAll = () => {
+  const labGroups = useMemo(() => {
+    const counts = new Map()
+    for (const lab of labs || []) {
+      const match = String(lab.code || '').match(/^([A-Za-z]+\d+)P\d+$/i)
+      if (match) {
+        const prefix = match[1].toUpperCase()
+        counts.set(prefix, (counts.get(prefix) || 0) + 1)
+      }
+    }
+    return Array.from(counts.entries())
+      .filter(([, count]) => count > 1)
+      .map(([prefix]) => prefix)
+  }, [labs])
+
+  const lastAssignmentMeta = useMemo(() => {
+    let latest = null
+    for (const item of assignments || []) {
+      if (!latest || (item?.assignedAt && item.assignedAt > (latest.assignedAt || ''))) {
+        latest = item
+      }
+    }
+    return latest
+  }, [assignments])
+
+  const handleSelectAll = () => {
     if (!canEdit) return
     setSaveError('')
     setSaveSuccess('')
-    if (allSelected) {
-      setSelectedLabIds([])
-    } else {
-      setSelectedLabIds(scopeLabIds)
-    }
+    setSelectedLabIds(scopeLabIds)
+  }
+
+  const handleSelectGroup = (groupPrefix) => {
+    if (!canEdit) return
+    setSaveError('')
+    setSaveSuccess('')
+    const groupIds = (labs || [])
+      .filter((lab) => {
+        const match = String(lab.code || '').match(/^([A-Za-z]+\d+)P\d+$/i)
+        return match && match[1].toUpperCase() === groupPrefix
+      })
+      .map((lab) => Number(lab.labId ?? lab.id))
+    setSelectedLabIds((prev) => Array.from(new Set([...prev, ...groupIds])))
+  }
+
+  const handleClear = () => {
+    if (!canEdit) return
+    setSaveError('')
+    setSaveSuccess('')
+    setSelectedLabIds([])
   }
 
   const handleToggleLab = (labId) => {
@@ -170,35 +212,22 @@ export default function LabAssignmentTab({
   return (
     <div className="lab-assign-panel">
       <div className="lab-assign-header">
-        <div>
-          <h3 className="lab-assign-title">Assign to labs</h3>
-          <p className="lab-assign-subtitle">
-            {scopeLabel
-              ? `Labs filtered to ${scopeLabel}.`
-              : 'Labs filtered to this survey form scope.'}
-          </p>
-        </div>
+        <h3 className="lab-assign-title">Assign this form to labs</h3>
 
-        <div className="lab-assign-summary-pills">
-          <span className="lab-assign-stat-pill">
-            {savedLabIds.length} of {labs.length}{' '}
-            {labs.length === 1 ? 'lab' : 'labs'} assigned
-          </span>
-          <span className="lab-assign-stat-pill">
-            {totalLearnersSelected} learners selected
-          </span>
-        </div>
+        <span className="lab-assign-count-label">
+          {selectedLabIds.length} of {labs.length}{' '}
+          {labs.length === 1 ? 'lab' : 'labs'} selected
+        </span>
       </div>
 
       {!canAssignForms ? (
         <div className="lab-assign-notice lab-assign-notice--info" role="status">
-          View-only mode: CoE Admins can view assigned labs, while only a Super Admin can modify lab assignments.
+          Only a Survey Admin can change lab assignment. This shows which labs take the form.
         </div>
       ) : !isActiveForm ? (
         <div className="lab-assign-notice lab-assign-notice--warn" role="status">
           <span>
-            Only <strong>ACTIVE</strong> survey forms can be assigned to labs. This form is currently{' '}
-            <strong>{form?.status || 'UNKNOWN'}</strong>.
+            The form is still {form?.status === 'DRAFT' ? 'a draft' : form?.status || 'locked'}. Mark it ready in the form builder, then assign labs.
           </span>
           {form?.status === 'DRAFT' && onPublishForm ? (
             <button
@@ -208,7 +237,7 @@ export default function LabAssignmentTab({
               onClick={onPublishForm}
               disabled={isPublishing}
             >
-              {isPublishing ? 'Publishing...' : 'Publish form'}
+              {isPublishing ? 'Marking ready...' : 'Mark ready for wave 1'}
             </button>
           ) : null}
         </div>
@@ -232,96 +261,91 @@ export default function LabAssignmentTab({
         </p>
       ) : (
         <>
-          <div className="lab-assign-toolbar">
-            <label
-              className={`lab-assign-select-all ${!canEdit ? 'is-disabled' : ''}`}
-            >
-              <input
-                ref={selectAllRef}
-                type="checkbox"
-                checked={allSelected}
-                disabled={!canEdit || saving}
-                onChange={handleToggleAll}
-              />
-              <span>
-                {allSelected ? 'Deselect all' : 'Select all'} ({labs.length})
-              </span>
-            </label>
+          {canEdit ? (
+            <div className="lab-assign-quick-bar">
+              <button
+                type="button"
+                className="page-action-button page-action-button--secondary lab-assign-sm-btn"
+                disabled={saving}
+                onClick={handleSelectAll}
+              >
+                All labs
+              </button>
+              {labGroups.length > 1
+                ? labGroups.map((group) => (
+                    <button
+                      key={group}
+                      type="button"
+                      className="page-action-button page-action-button--secondary lab-assign-sm-btn"
+                      disabled={saving}
+                      onClick={() => handleSelectGroup(group)}
+                    >
+                      All {group} labs
+                    </button>
+                  ))
+                : null}
+              <button
+                type="button"
+                className="page-action-button page-action-button--secondary lab-assign-sm-btn"
+                disabled={saving}
+                onClick={handleClear}
+              >
+                Clear
+              </button>
+            </div>
+          ) : null}
 
-            {canAssignForms ? (
-              <div className="lab-assign-actions">
-                {hasChanges ? (
-                  <button
-                    type="button"
-                    className="page-action-button page-action-button--secondary"
-                    disabled={saving || !canEdit}
-                    onClick={handleReset}
-                  >
-                    Reset
-                  </button>
-                ) : null}
-                <button
-                  type="button"
-                  className="page-action-button page-action-button--primary"
-                  disabled={!canEdit || !hasChanges || saving}
-                  onClick={handleSave}
-                >
-                  {saving ? 'Saving...' : 'Save assignments'}
-                </button>
-              </div>
-            ) : null}
-          </div>
-
-          <div className="lab-assign-list" role="group" aria-label="Labs in scope">
+          <div className="lab-assign-grid" role="group" aria-label="Labs in scope">
             {labs.map((lab) => {
               const labId = Number(lab.labId ?? lab.id)
               const isChecked = selectedSet.has(labId)
-              const savedAssignment = assignmentsByLabId.get(labId)
-              const isSavedAssigned = Boolean(savedAssignment)
 
               return (
                 <label
                   key={labId}
-                  className={`lab-assign-row ${isChecked ? 'is-checked' : ''} ${
+                  className={`lab-assign-check-item ${isChecked ? 'is-checked' : ''} ${
                     !canEdit ? 'is-disabled' : ''
                   }`}
+                  title={`${lab.learnerCount ?? 0} learners`}
                 >
-                  <div className="lab-assign-row-main">
-                    <input
-                      type="checkbox"
-                      checked={isChecked}
-                      disabled={!canEdit || saving}
-                      onChange={() => handleToggleLab(labId)}
-                    />
-                    <div className="lab-assign-row-info">
-                      <span className="lab-assign-code">{lab.code}</span>
-                      <span className="lab-assign-meta">
-                        {lab.learnerCount}{' '}
-                        {lab.learnerCount === 1 ? 'learner' : 'learners'}
-                        {savedAssignment?.assignedByName
-                          ? ` • Assigned by ${savedAssignment.assignedByName}${
-                              savedAssignment.assignedAt
-                                ? ` on ${formatAssignedAt(savedAssignment.assignedAt)}`
-                                : ''
-                            }`
-                          : ''}
-                      </span>
-                    </div>
-                  </div>
-
-                  <span
-                    className={`lab-assign-badge ${
-                      isSavedAssigned
-                        ? 'lab-assign-badge--assigned'
-                        : 'lab-assign-badge--unassigned'
-                    }`}
-                  >
-                    {isSavedAssigned ? 'Assigned' : 'Not assigned'}
-                  </span>
+                  <input
+                    type="checkbox"
+                    checked={isChecked}
+                    disabled={!canEdit || saving}
+                    onChange={() => handleToggleLab(labId)}
+                  />
+                  <span className="lab-assign-code">{lab.code}</span>
                 </label>
               )
             })}
           </div>
+
+          {lastAssignmentMeta?.assignedAt ? (
+            <p className="lab-assign-meta-note">
+              Last assigned{lastAssignmentMeta.assignedByName ? ` by ${lastAssignmentMeta.assignedByName}` : ''} on{' '}
+              {formatAssignedAt(lastAssignmentMeta.assignedAt)}. Waves already released keep their own lab list.
+            </p>
+          ) : null}
+
+          {canEdit ? (
+            <div className="lab-assign-footer">
+              <button
+                type="button"
+                className="page-action-button page-action-button--primary"
+                disabled={
+                  !canEdit ||
+                  !hasChanges ||
+                  saving ||
+                  (savedLabIds.length === 0 && selectedLabIds.length === 0)
+                }
+                onClick={handleSave}
+              >
+                {saving
+                  ? 'Saving...'
+                  : `Assign to ${selectedLabIds.length} ${selectedLabIds.length === 1 ? 'lab' : 'labs'}`}
+              </button>
+            </div>
+          ) : null}
         </>
       )}
     </div>

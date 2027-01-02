@@ -347,7 +347,7 @@ export function CreateSurveyFormPage() {
             })),
           )
         } catch (questionsSaveError) {
-          navigate(`/survey-forms/${created.id}`, {
+          navigate(`/survey-forms/${created.id}/builder`, {
             state: {
               notice: `Survey form "${created.name}" was created as ${created.status}, but saving questions failed: ${
                 questionsSaveError instanceof Error
@@ -360,12 +360,12 @@ export function CreateSurveyFormPage() {
         }
       }
 
-      navigate(`/survey-forms/${created.id}`, {
+      navigate(`/survey-forms/${created.id}/builder`, {
         state: {
           notice:
             selectedQuestions.length > 0
-              ? `Survey form "${created.name}" was created as ${created.status} with ${selectedQuestions.length} ${selectedQuestions.length === 1 ? 'question' : 'questions'}.`
-              : `Survey form "${created.name}" was created as ${created.status}.`,
+              ? `Form v${created.version} created with ${selectedQuestions.length} ${selectedQuestions.length === 1 ? 'question' : 'questions'}. Review it, then publish when ready.`
+              : `Form v${created.version} created. Add questions and publish when ready.`,
         },
       })
     } catch (error) {

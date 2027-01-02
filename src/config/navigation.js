@@ -9,12 +9,14 @@ export const ADMIN_NAV_GROUPS = [
         to: '/dashboard',
         end: true,
         icon: 'dashboard',
+        allowedRoles: ['SURVEY_ADMIN', 'COE_ADMIN'],
       },
       {
         id: 'survey-forms',
         label: 'Survey forms',
         to: '/survey-forms',
         icon: 'forms',
+        allowedRoles: ['SURVEY_ADMIN', 'COE_ADMIN'],
       },
     ],
   },
@@ -27,12 +29,14 @@ export const ADMIN_NAV_GROUPS = [
         label: 'Reports',
         to: '/reports',
         icon: 'reports',
+        allowedRoles: ['SURVEY_ADMIN', 'COE_ADMIN'],
       },
       {
         id: 'compare-waves',
         label: 'Compare waves',
         to: '/compare-waves',
         icon: 'compare',
+        allowedRoles: ['SURVEY_ADMIN', 'COE_ADMIN'],
       },
     ],
   },
@@ -45,6 +49,7 @@ export const ADMIN_NAV_GROUPS = [
         label: 'Question banks',
         to: '/question-banks',
         icon: 'banks',
+        allowedRoles: ['SURVEY_ADMIN', 'COE_ADMIN'],
       },
       {
         id: 'users',
@@ -55,27 +60,32 @@ export const ADMIN_NAV_GROUPS = [
       },
     ],
   },
+  {
+    id: 'learner',
+    label: 'LEARNER',
+    items: [
+      {
+        id: 'respond',
+        label: 'Learner form',
+        to: '/respond',
+        icon: 'respond',
+        allowedRoles: ['SURVEY_ADMIN', 'COE_ADMIN'],
+      },
+    ],
+  },
+  {
+    id: 'data',
+    label: 'DATA',
+    items: [
+      {
+        id: 'master-data',
+        label: 'Master data',
+        to: '/master-data',
+        icon: 'master',
+        allowedRoles: ['SURVEY_ADMIN', 'COE_ADMIN'],
+      },
+    ],
+  },
 ]
 
-export const ADMIN_SECTION_PLACEHOLDERS = [
-  {
-    id: 'reports',
-    path: '/reports',
-    group: 'Analyse',
-    title: 'Reports',
-    subtitle: 'Review wave-level and lab-level NPS scores and response breakdowns.',
-    emptyTitle: 'Reports module is ready to connect',
-    emptyDescription:
-      'CoE and lab response analytics, promoter/detractor splits, and exports will live here.',
-  },
-  {
-    id: 'compare-waves',
-    path: '/compare-waves',
-    group: 'Analyse',
-    title: 'Compare waves',
-    subtitle: 'Track NPS shifts and question-by-question changes across survey waves.',
-    emptyTitle: 'Wave comparison is ready to connect',
-    emptyDescription:
-      'Cross-wave trend charts and question comparison tables will live here.',
-  },
-]
+export const ADMIN_SECTION_PLACEHOLDERS = []

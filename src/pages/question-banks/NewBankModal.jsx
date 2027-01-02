@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 function NewBankModal({ bank = null, onClose, onSubmit }) {
   const isEditMode = Boolean(bank)
   const [bankName, setBankName] = useState(bank?.name ?? '')
-  const [semester, setSemester] = useState(bank?.semester ?? 'Sem 1')
+  const [semester, setSemester] =  useState(bank?.semester ?? 'Sem 1')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
 
